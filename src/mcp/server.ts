@@ -18,6 +18,7 @@ import {
   saveChain,
   saveEdge,
   savePrimer,
+  markFirstStepShown,
   saveQuestion,
   setAssumptions,
   setQaTopics,
@@ -28,9 +29,10 @@ import {
   type Ctx,
   type Snapshot,
 } from '../core/workflow.js';
+import { firstStep } from './firstStep.js';
 import { DEEP_STEPS, FAILURE_GUIDE, PREVIEW_STEPS, REVIEW_STEPS, SERVER_INSTRUCTIONS, STYLE_RULES } from './guide.js';
 
-export const SERVER_VERSION = '0.1.1';
+export const SERVER_VERSION = '0.1.2';
 
 interface ToolResult {
   [key: string]: unknown;
@@ -94,8 +96,9 @@ function briefingText(s: Snapshot, mode: 'deep' | 'preview' | 'review'): string 
   const f = s.fundamentals;
   const lastQ = f.quarters.at(-1);
   const out: string[] = [];
-  out.push(`# ${f.profile.name}（${s.caseFile.ticker}）備料完成｜金額單位：百萬美元`);
-  out.push('', '## 現況');
+  const deep = mode === 'deep';
+  if (!deep) out.push(`# ${f.profile.name}（${s.caseFile.ticker}）備料完成｜金額單位：百萬美元`);
+  out.push('', deep ? '### 現況' : '## 現況');
   const isTw = f.profile.market === 'TW';
   out.push(`- 產業分類${isTw ? '' : '（SEC）'}：${f.profile.sicDescription || '尚無資料'}；會計年度在 ${f.profile.fiscalYearEndMonth} 月結束，以下季別都是公司財年。`);
   if (lastQ) {
@@ -106,22 +109,22 @@ function briefingText(s: Snapshot, mode: 'deep' | 'preview' | 'review'): string 
   if (s.model.accuracy.revenueMdape !== null) out.push(`- 趨勢推估的可信度：只看歷史走勢預測下一季營收，在這家公司過去 ${s.model.accuracy.revenueSample} 季的誤差中位數是 ${s.model.accuracy.revenueMdape.toFixed(1)}%。`);
   if (s.model.accuracy.typicalBeatPct !== null) out.push(`- 這家公司的慣例：最近 ${s.model.accuracy.beatSample} 季，實際每股盈餘比公布前共識高的中位數是 ${s.model.accuracy.typicalBeatPct.toFixed(1)}%。`);
 
-  out.push('', '## 目前的數字', baselineTable(s));
+  out.push('', deep ? '### 模型的起點' : '## 目前的數字', baselineTable(s));
   const sur = s.consensus?.surprises ?? [];
   if (sur.length) out.push('', '最近幾季的每股盈餘（實際／公布前共識／差距）：', ...sur.map((x) => `- ${x.ym}：${n2(x.actual)}／${n2(x.consensus)}／${x.surprisePct ?? '尚無資料'}%（${x.dateReported || '日期尚無資料'}）`));
-  const flagged = s.model.comparisons.filter((c) => c.flagged);
+  const flagged = s.model.limitedHistory ? [] : s.model.comparisons.filter((c) => c.flagged);
   if (flagged.length) out.push('', '和市場差超過 10% 的地方：', ...flagged.map((c) => `- ${c.period} ${c.metric === 'revenue' ? '營收' : '每股盈餘'}比${c.otherName}${c.diffPct >= 0 ? '高' : '低'} ${Math.abs(c.diffPct).toFixed(0)}%`));
 
-  out.push('', '## 問題種子（挑貼近使用者優勢的 2–3 個）');
+  out.push('', deep ? '### 備用的問題種子（使用者說沒有想法時才用）' : '## 問題種子（挑貼近使用者優勢的 2–3 個）');
   s.seeds.forEach((seed, i) => {
     out.push(`${i + 1}. 【${seed.topic}】${seed.question}`, `   - 為什麼重要：${seed.why}`, ...seed.data.map((d) => `   - ${d}`), `   - 建議量法：${seed.suggestedMetric}；接到模型的 ${seed.linkedAssumption}`);
   });
 
-  if (s.dataGaps.length) out.push('', '## 還查不到的數字（助理先補，補不到就照實說）', ...s.dataGaps.map((g) => `- ${g}`));
+  if (s.dataGaps.length) out.push('', deep ? '### 還查不到的數字' : '## 還查不到的數字（助理先補，補不到就照實說）', ...s.dataGaps.map((g) => `- ${g}`));
   const pick = (pred: (x: (typeof f.filings)[number]) => boolean): (typeof f.filings)[number] | undefined => f.filings.find(pred);
   const docs = [pick((x) => x.form === '8-K' && x.items.includes('2.02')), pick((x) => x.form === '10-Q'), pick((x) => x.form === '10-K')].filter((x): x is (typeof f.filings)[number] => Boolean(x));
-  if (docs.length) out.push('', '## 最近的申報文件', ...docs.map((d) => `- ${d.form}${d.items.includes('2.02') ? '（財報新聞稿）' : ''} ${d.filingDate}：${d.url}`));
-  if (s.news.length) out.push('', '## 最近 30 天新聞標題（只列前 8 則）', ...s.news.slice(0, 8).map((x) => `- ${x.published} ${x.source}：${x.title}`));
+  if (docs.length) out.push('', deep ? '### 最近的申報文件' : '## 最近的申報文件', ...docs.map((d) => `- ${d.form}${d.items.includes('2.02') ? '（財報新聞稿）' : ''} ${d.filingDate}：${d.url}`));
+  if (s.news.length) out.push('', deep ? '### 最近 30 天新聞標題（只列前 8 則）' : '## 最近 30 天新聞標題（只列前 8 則）', ...s.news.slice(0, 8).map((x) => `- ${x.published} ${x.source}：${x.title}`));
 
   const c = s.caseFile;
   const saved: string[] = [];
@@ -129,24 +132,51 @@ function briefingText(s: Snapshot, mode: 'deep' | 'preview' | 'review'): string 
   if (c.edge) saved.push(`- 使用者的優勢：${c.edge.relationship}；觀察：${c.edge.observations.join('；') || '尚未記錄'}`);
   for (const q of c.questions) saved.push(`- 核心問題（${q.id}）：${q.question}｜算式鏈：${q.result?.ok ? '已算出' : '未完成'}｜回答：${q.answer ?? '尚未回答'}`);
   if (c.overrides.length) saved.push(`- 已放進模型的看法：${c.overrides.map((o) => `${o.key}（${o.period}）`).join('、')}`);
-  if (saved.length) out.push('', '## 上次做到哪裡', ...saved);
+  if (saved.length) out.push('', deep ? '### 上次做到哪裡' : '## 上次做到哪裡', ...saved);
 
   if (f.profile.market === 'TW') out.push('', `這是台股：金額一律是新台幣，記錄數字時單位用 ${money().inputUnit}（億元）；財報與法說會簡報在公開資訊觀測站或公司的投資人關係網頁；台股每月 10 日前公布上個月營收。`);
-  out.push('', '## 給助理', STYLE_RULES, '', mode === 'preview' ? PREVIEW_STEPS : mode === 'review' ? REVIEW_STEPS : DEEP_STEPS);
-  return loc(out.join('\n'));
+  if (!deep) {
+    out.push('', '## 給助理', STYLE_RULES, '', mode === 'preview' ? PREVIEW_STEPS : REVIEW_STEPS);
+    return loc(out.join('\n'));
+  }
+  // 深度研究：第一步只給事實，由使用者選題。助理要原樣呈現「給使用者看」那一段，然後停下來。
+  const fs = firstStep(s);
+  const head: string[] = [`# ${f.profile.name}（${s.caseFile.ticker}）備料`, ''];
+  if (fs.missing.length) {
+    head.push(
+      '## 這一輪怎麼做',
+      `還沒備齊：${fs.missing.join('、')}。`,
+      '有上網工具：先照「第 0 步」把這幾項補上，再呼叫一次 research_start，拿到完整的內容後才給使用者看。',
+      '沒有上網工具或查不到：直接把下面「給使用者看」那一段拿給他（缺的段落照實寫尚無資料），問第 4 段那一題，然後結束這一輪回覆。',
+    );
+  } else {
+    head.push(
+      '## 這一輪怎麼做',
+      '資料已備齊。把下面「給使用者看」那一段原樣拿給使用者（可以翻譯與排版，數字不要改，不要加自己的解讀或建議），問第 4 段那一題，然後結束這一輪回覆。',
+      '使用者回答之前，不要再呼叫任何工具。',
+    );
+  }
+  head.push('', '＝＝＝ 給使用者看：開始 ＝＝＝', fs.text, '＝＝＝ 給使用者看：結束 ＝＝＝', '', '## 給助理', STYLE_RULES, '', DEEP_STEPS, '', '## 參考資料（給你查證與之後幾步用；不要整段貼給使用者，也不要拿來寫自己的分析）');
+  return loc([...head, ...out].join('\n'));
 }
 
 function modelText(s: Snapshot): string {
   useCurrency(s.fundamentals.profile.currency);
   const m = s.model;
   const out: string[] = [`# ${m.ticker} 模型（${m.asOf}）｜金額單位：百萬美元`, '', baselineTable(s), ''];
-  out.push(
-    table(
-      ['年度', '營收', '年增', '營業利益', 'GAAP EPS', '可比 EPS', '共識 EPS', '已公布季數'],
-      m.years.map((y) => [y.label, usdM(y.revenue), pctStr(y.revenueYoy), usdM(y.opIncome), n2(y.eps), n2(y.adjEps), n2(y.consensusEps), `${y.actualQuarters}/4`]),
-    ),
-  );
-  if (m.comparisons.length) {
+  if (m.limitedHistory) {
+    out.push('年度數字與「和市場差多少」先不列：這家公司的季度歷史不足，更遠的季度只是沿用最近一季，拿去和市場共識比沒有意義。不要把這個差距講成看多或看空。');
+  } else {
+    out.push(
+      table(
+        ['年度', '營收', '年增', '營業利益', 'GAAP EPS', '可比 EPS', '共識 EPS', '已公布季數'],
+        m.years.map((y) => [y.label, usdM(y.revenue), pctStr(y.revenueYoy), usdM(y.opIncome), n2(y.eps), n2(y.adjEps), n2(y.consensusEps), `${y.actualQuarters}/4`]),
+      ),
+    );
+  }
+  if (m.limitedHistory) {
+    // 上面已說明，不列差距
+  } else if (m.comparisons.length) {
     out.push('', '和各方數字的差距：', ...m.comparisons.map((c) => `- ${c.period} ${c.metric === 'revenue' ? '營收' : '每股盈餘'}：本模型比${c.otherName}${c.diffPct >= 0 ? '高' : '低'} ${Math.abs(c.diffPct).toFixed(1)}%${c.flagged ? '（超過 10%）' : ''}`));
   } else out.push('', '和市場的差距：沒有可比的共識或財測（尚無資料）。');
   const review = m.assumptions.filter((a) => a.needsReview);
@@ -211,6 +241,7 @@ export function buildServer(ctx: Ctx): McpServer {
           pre = `## 對帳結果\n${rec.outcomes.map((o) => `- ${o.entry.ticker} ${o.entry.period}：${o.message}`).join('\n') || '- 帳本裡沒有這家公司待對帳的預測。'}\n- ${rec.summary.message}\n\n`;
         }
         const snap = await snapshot(ctx, ticker, { language });
+        if (m === 'deep') await markFirstStepShown(ctx, ticker);
         return pre + briefingText(snap, m);
       }),
   );
@@ -259,21 +290,22 @@ export function buildServer(ctx: Ctx): McpServer {
     {
       title: '記錄分業務營收',
       description:
-        'Record revenue by business segment for recent quarters (copied from earnings press releases). Enables per-segment forecasts, the revenue mix chart and segment-level questions. values = { segmentName: { "3Q26": number, ... } }. Give at least 6 quarters per segment when possible. key_segments = the ones the user wants to research in depth.',
+        'Record revenue (and operating income when disclosed) by business segment for recent quarters, copied from earnings press releases or the 10-Q. The first-step briefing shows this table to the user. values = { segmentName: { "3Q26": number, ... } }; op_income has the same shape. Give at least 6 quarters per segment when possible. key_segments = the ones the user wants to research in depth.',
       inputSchema: {
         ticker: z.string(),
         names: z.array(z.string()).min(1),
         values: z.record(z.string(), z.record(z.string(), z.number())),
+        op_income: z.record(z.string(), z.record(z.string(), z.number())).optional().describe('各部門各季的營業利益，格式和 values 一樣；公司沒揭露就不要填'),
         unit: z.string().optional().describe('美股預設 usd_millions；台股請給 twd_100m（億元）'),
         key_segments: z.array(z.string()).optional(),
         source: z.string(),
         date: z.string().describe('YYYY-MM-DD'),
       },
     },
-    ({ ticker, names, values, unit, key_segments, source, date }) =>
+    ({ ticker, names, values, op_income, unit, key_segments, source, date }) =>
       safe(async () => {
-        await setSegments(ctx, ticker, { names, values, unit: unit ?? 'usd_millions', keySegments: key_segments, source, date });
-        return `已記錄 ${names.length} 個業務：${names.join('、')}。\n\n給助理：呼叫 get_model 看分業務的推估；占營收超過 20% 或使用者點名的業務才需要深入。`;
+        await setSegments(ctx, ticker, { names, values, opIncome: op_income, unit: unit ?? 'usd_millions', keySegments: key_segments, source, date });
+        return `已記錄 ${names.length} 個業務：${names.join('、')}。\n\n給助理：這是補資料，不用向使用者報告。其他要補的補完之後，再呼叫一次 research_start，拿完整的第一步內容給使用者看。`;
       }),
   );
 
@@ -290,7 +322,7 @@ export function buildServer(ctx: Ctx): McpServer {
     ({ ticker, topics }) =>
       safe(async () => {
         await setQaTopics(ctx, ticker, topics);
-        return `已記錄 ${topics.length} 個主題。再呼叫 research_start 時會出現在問題種子裡。`;
+        return `已記錄 ${topics.length} 個主題。\n\n給助理：這是補資料，不用向使用者報告。其他要補的補完之後，再呼叫一次 research_start，拿完整的第一步內容給使用者看。`;
       }),
   );
 
@@ -334,11 +366,14 @@ export function buildServer(ctx: Ctx): McpServer {
     {
       title: '定義核心問題',
       description:
-        "Turn the user's question into one debate that a number can settle. Keep the question in the user's own words. linked_assumption connects the answer to the model: key = revenue | segment:<name> | op_margin | below_line | shares | adj_bridge, period = a fiscal quarter like 4Q26.",
+        "Call this ONLY after the user has replied to the first-step question and told you which question to research. Never pick the question yourself. Turns the user's question into one debate that a number can settle; keep the question in the user's own words. linked_assumption connects the answer to the model: key = revenue | segment:<name> | op_margin | below_line | shares | adj_bridge, period = a fiscal quarter like 4Q26.",
       inputSchema: {
         ticker: z.string(),
         question_id: z.string().optional().describe('要修改既有問題時才給'),
         question: z.string().describe('使用者的原話'),
+        chosen_by: z.enum(['analyst_topic', 'user_own']).describe('題目怎麼來的：使用者選了分析師問最多的主題，或他自己提的問題'),
+        user_words: z.string().min(2).describe('使用者這一次選題時的回答，逐字貼上；他還沒回答就不要呼叫這個工具'),
+        analyst_topic: z.string().optional().describe('chosen_by 是 analyst_topic 時必填：他選的那個主題，要和第一步列出的主題名稱一樣'),
         definition: z.string().describe('題目裡關鍵詞最基本的意思'),
         metric: z.string().describe('用哪個量得到的數字代表它，以及為什麼'),
         unit: z.string().describe('答案的單位，例「百萬美元」「%」「萬台」'),
@@ -358,8 +393,11 @@ export function buildServer(ctx: Ctx): McpServer {
           countsAsAnswer: a.counts_as_answer,
           notAnAnswer: a.not_an_answer,
           linkedAssumption: a.linked_assumption,
+          chosenBy: a.chosen_by,
+          userWords: a.user_words,
+          analystTopic: a.analyst_topic,
         });
-        return `已存核心問題，question_id：${q.id}\n\n給助理：下一步用 build_equation_chain 把答案拆成 2–5 個相乘或相加的數字。先把定義唸給使用者確認——意思：${q.definition}｜量法：${q.metric}｜不算答案的：${q.notAnAnswer}`;
+        return `已存核心問題，question_id：${q.id}\n\n給助理：現在把定義唸給使用者聽，問他「這樣定義對嗎？」，然後結束這一輪回覆——意思：${q.definition}｜用哪個數字量：${q.metric}｜什麼算答案：${q.countsAsAnswer}｜不算答案的：${q.notAnAnswer}。他說對，下一輪才用 build_equation_chain 拆成 2–5 個相乘或相加的數字。`;
       }),
   );
 

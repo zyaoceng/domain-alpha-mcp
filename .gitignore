@@ -12,3 +12,4 @@ workspace-*/
 examples-tmp/
 *.mcpb
 PROGRESS.md
+eval-out/

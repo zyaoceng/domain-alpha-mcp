@@ -19,6 +19,11 @@ export interface CoreQuestion {
   notAnAnswer: string;
   /** 這題的答案接到模型的哪個假設（例 revenue、segment:Data Center、op_margin） */
   linkedAssumption?: { key: string; period: string };
+  /** 題目怎麼來的：沿用分析師問最多的主題，或使用者自己提 */
+  chosenBy?: 'analyst_topic' | 'user_own';
+  /** 使用者選題時說的原話 */
+  userWords?: string;
+  analystTopic?: string;
   chain?: ChainSpec;
   result?: ChainResult;
   /** 使用者的回答：一句話，含是或否、原因、量化數字 */
@@ -61,6 +66,8 @@ export interface CaseFile {
   overrides: AssumptionOverride[];
   scenarios?: ScenarioInput;
   qaTopics?: QaTopic[];
+  /** 最近一次把「第一步」內容產出給使用者的時間；用來擋住助理沒等使用者選題就往下做 */
+  firstStepShownAt?: string;
   primer?: CompanyPrimer;
   /** 最近一次備料時推算的下一次財報日 */
   nextEarnings?: { date: string; basis: string };

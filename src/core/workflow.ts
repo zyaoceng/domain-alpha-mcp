@@ -554,7 +554,7 @@ export async function recordEvidence(ctx: Ctx, ticker: string, items: EvidenceIn
 export async function setSegments(
   ctx: Ctx,
   ticker: string,
-  input: { names: string[]; values: Record<string, Record<string, number>>; unit?: string; keySegments?: string[]; source: string; date: string },
+  input: { names: string[]; values: Record<string, Record<string, number>>; opIncome?: Record<string, Record<string, number>>; unit?: string; keySegments?: string[]; source: string; date: string },
 ): Promise<CaseFile> {
   const c = await requireCase(ctx, ticker);
   const values: Record<string, Record<string, number>> = {};
@@ -566,7 +566,15 @@ export async function setSegments(
       if (p && scaled !== undefined) values[name][p] = scaled;
     }
   }
-  c.segments = { names: input.names, values, keySegments: input.keySegments ?? [], source: input.source, date: input.date };
+  const opIncome: Record<string, Record<string, number>> = {};
+  for (const name of input.names) {
+    for (const [period, v] of Object.entries(input.opIncome?.[name] ?? {})) {
+      const p = normalizePeriod(period);
+      const scaled = scaleByUnit(v, input.unit);
+      if (p && scaled !== undefined) (opIncome[name] ??= {})[p] = scaled;
+    }
+  }
+  c.segments = { names: input.names, values, ...(Object.keys(opIncome).length ? { opIncome } : {}), keySegments: input.keySegments ?? [], source: input.source, date: input.date };
   await saveCase(ctx.ws, c);
   return c;
 }
@@ -601,6 +609,17 @@ export interface QuestionInput {
   countsAsAnswer: string;
   notAnAnswer: string;
   linkedAssumption?: { key: string; period: string };
+  chosenBy?: 'analyst_topic' | 'user_own';
+  userWords?: string;
+  /** chosenBy 是 analyst_topic 時，使用者選的是哪一個主題 */
+  analystTopic?: string;
+}
+
+/** 記下「第一步」剛產出給使用者 */
+export async function markFirstStepShown(ctx: Ctx, ticker: string): Promise<void> {
+  const c = await requireCase(ctx, ticker);
+  c.firstStepShownAt = new Date().toISOString();
+  await saveCase(ctx.ws, c);
 }
 
 export async function saveQuestion(ctx: Ctx, ticker: string, q: QuestionInput): Promise<CoreQuestion> {
@@ -608,6 +627,28 @@ export async function saveQuestion(ctx: Ctx, ticker: string, q: QuestionInput): 
   const now = new Date().toISOString();
   const existing = q.id ? c.questions.find((x) => x.id === q.id) : undefined;
   const link = q.linkedAssumption ? { key: q.linkedAssumption.key, period: normalizePeriod(q.linkedAssumption.period) ?? q.linkedAssumption.period } : undefined;
+  // 關卡：說是「沿用分析師的主題」，就必須真的是記錄過的主題；不能拿別的題目頂替
+  if (!existing && q.chosenBy === 'analyst_topic') {
+    const topics = (c.qaTopics ?? []).map((t) => t.topic);
+    if (topics.length === 0) {
+      throw new Error('還沒有整理出分析師的提問，使用者不可能選到分析師的主題。不要拿備用的問題種子或你自己想的題目頂替；照實告訴他這一項目前沒有選項，請他用自己的話說一個想研究的問題（chosen_by 用 user_own），或先用 record_call_topics 補上法說會的提問。');
+    }
+    const picked = (q.analystTopic ?? '').trim();
+    if (!picked || !topics.some((t) => t === picked || t.includes(picked) || picked.includes(t))) {
+      throw new Error(`chosen_by 是 analyst_topic 時，analyst_topic 要填使用者選的那個主題，而且必須是記錄過的：${topics.join('、')}。使用者說的不是這幾個，就問清楚他選哪一個，或改用 user_own。`);
+    }
+  }
+  // 關卡：第一步的內容剛產出沒多久就來定題，代表助理沒有等使用者選；人看完四段再回答不會這麼快
+  const minSeconds = Number(process.env.DOMAIN_ALPHA_MIN_REPLY_SECONDS ?? 30);
+  if (!existing && minSeconds > 0) {
+    if (!c.firstStepShownAt) throw new Error('還沒把第一步的內容拿給使用者看。先呼叫 research_start，把「給使用者看」那一段拿給他，問他要研究哪一題。');
+    const waited = (Date.now() - Date.parse(c.firstStepShownAt)) / 1000;
+    if (waited < minSeconds) {
+      throw new Error(
+        `第一步的內容 ${Math.round(waited)} 秒前才產生，使用者還沒有機會看完並選題。現在要做的是：把「給使用者看」那一段拿給他，問他要研究哪一題，然後結束這一輪回覆；等他回答之後再呼叫 define_core_question。`,
+      );
+    }
+  }
   if (existing) {
     Object.assign(existing, { ...q, linkedAssumption: link ?? existing.linkedAssumption, updatedAt: now });
     await saveCase(ctx.ws, c);

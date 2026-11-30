@@ -2,6 +2,9 @@
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
+// 練習腳本沒有真人在回答，關掉選題關卡
+process.env.DOMAIN_ALPHA_MIN_REPLY_SECONDS = '0';
+
 const ticker = process.argv[2] ?? 'COST';
 const home = process.argv[3] ?? './workspace-smoke';
 const transport = new StdioClientTransport({
@@ -29,6 +32,8 @@ const nextLabel = /\| (\dQ\d\d) \|/.exec(brief)?.[1] ?? '1Q27';
 await call('save_user_edge', { ticker, relationship: '每週去賣場採買的會員', observations: ['週末停車場比去年難停', '會員費調漲後身邊沒有人退會'] });
 const q = await call('define_core_question', {
   ticker,
+  chosen_by: 'user_own',
+  user_words: '我想知道會員費漲價之後，會員數和來客數有沒有掉',
   question: '會員費漲價之後，會員數和來客數有沒有掉',
   definition: '會員費收入 ＝ 付費會員數 × 平均每人會員費；漲價有沒有傷到需求，看的是續約率與來客數',
   metric: '下一季會員費收入（百萬美元），因為它直接等於會員數乘上費率',
