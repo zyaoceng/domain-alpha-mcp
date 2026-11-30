@@ -1,0 +1,9 @@
+node_modules
+dist
+.cache
+.agent
+workspace
+workspace-smoke
+tests
+scripts
+*.md

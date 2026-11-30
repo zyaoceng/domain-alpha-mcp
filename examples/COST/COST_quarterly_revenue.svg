@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif" role="img" aria-label="COST 季度營收">
+<rect width="760" height="400" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="700" fill="#1f3a5f">COST 季度營收</text>
+<line x1="40" y1="330" x2="736" y2="330" stroke="#8a94a3" stroke-width="1"/>
+<rect x="53.2" y="185.8" width="43.2" height="144.2" fill="#1f3a5f" rx="2"/>
+<text x="74.8" y="179.8" font-size="11" text-anchor="middle" fill="#222">63,205</text>
+<text x="74.8" y="348" font-size="11" text-anchor="middle" fill="#444">3Q25</text>
+<rect x="122.8" y="133.4" width="43.2" height="196.6" fill="#1f3a5f" rx="2"/>
+<text x="144.39999999999998" y="127.4" font-size="11" text-anchor="middle" fill="#222">86,156</text>
+<text x="144.39999999999998" y="348" font-size="11" text-anchor="middle" fill="#444">4Q25</text>
+<rect x="192.4" y="176.4" width="43.2" height="153.6" fill="#1f3a5f" rx="2"/>
+<text x="214" y="170.4" font-size="11" text-anchor="middle" fill="#222">67,307</text>
+<text x="214" y="348" font-size="11" text-anchor="middle" fill="#444">1Q26</text>
+<rect x="262.0" y="171.2" width="43.2" height="158.8" fill="#1f3a5f" rx="2"/>
+<text x="283.59999999999997" y="165.2" font-size="11" text-anchor="middle" fill="#222">69,597</text>
+<text x="283.59999999999997" y="348" font-size="11" text-anchor="middle" fill="#444">2Q26</text>
+<rect x="331.6" y="169.0" width="43.2" height="161.0" fill="#1f3a5f" rx="2"/>
+<text x="353.2" y="163.0" font-size="11" text-anchor="middle" fill="#222">70,527</text>
+<text x="353.2" y="348" font-size="11" text-anchor="middle" fill="#444">3Q26</text>
+<rect x="401.2" y="111.5" width="43.2" height="218.5" fill="#1f3a5f" rx="2"/>
+<text x="422.79999999999995" y="105.5" font-size="11" text-anchor="middle" fill="#222">95,723</text>
+<text x="422.79999999999995" y="348" font-size="11" text-anchor="middle" fill="#444">4Q26</text>
+<rect x="470.8" y="159.5" width="43.2" height="170.5" fill="#f0a030" rx="2"/>
+<line x1="492.4" y1="167.1" x2="492.4" y2="153.1" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="486.4" y1="167.1" x2="498.4" y2="167.1" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="486.4" y1="153.1" x2="498.4" y2="153.1" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="492.4" y="147.1" font-size="11" text-anchor="middle" fill="#222">74,698</text>
+<text x="492.4" y="348" font-size="11" text-anchor="middle" fill="#444">1Q27E</text>
+<rect x="540.4" y="153.9" width="43.2" height="176.1" fill="#f0a030" rx="2"/>
+<line x1="562" y1="164.9" x2="562" y2="144.5" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="556" y1="164.9" x2="568" y2="164.9" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="556" y1="144.5" x2="568" y2="144.5" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="562" y="138.5" font-size="11" text-anchor="middle" fill="#222">77,163</text>
+<text x="562" y="348" font-size="11" text-anchor="middle" fill="#444">2Q27E</text>
+<rect x="610.0" y="152.0" width="43.2" height="178.0" fill="#f0a030" rx="2"/>
+<line x1="631.5999999999999" y1="165.6" x2="631.5999999999999" y2="140.3" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="625.5999999999999" y1="165.6" x2="637.5999999999999" y2="165.6" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="625.5999999999999" y1="140.3" x2="637.5999999999999" y2="140.3" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="631.5999999999999" y="134.3" font-size="11" text-anchor="middle" fill="#222">78,000</text>
+<text x="631.5999999999999" y="348" font-size="11" text-anchor="middle" fill="#444">3Q27E</text>
+<rect x="679.6" y="88.3" width="43.2" height="241.7" fill="#f0a030" rx="2"/>
+<line x1="701.1999999999999" y1="109.7" x2="701.1999999999999" y2="70.0" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="695.1999999999999" y1="109.7" x2="707.1999999999999" y2="109.7" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="695.1999999999999" y1="70.0" x2="707.1999999999999" y2="70.0" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="701.1999999999999" y="64.0" font-size="11" text-anchor="middle" fill="#222">105,923</text>
+<text x="701.1999999999999" y="348" font-size="11" text-anchor="middle" fill="#444">4Q27E</text>
+<rect x="24" y="44" width="12" height="12" fill="#1f3a5f"/><text x="42" y="54" font-size="11" fill="#444">實際</text>
+<rect x="84" y="44" width="12" height="12" fill="#f0a030"/><text x="102" y="54" font-size="11" fill="#444">預估（細線是 80% 區間）</text>
+<text x="736" y="54" font-size="11" text-anchor="end" fill="#444">單位：百萬美元</text>
+<text x="24" y="388" font-size="11" fill="#8a94a3">來源：SEC EDGAR 結構化財報；E 為本工具推估，細線為用歷史誤差量出的 80% 區間</text>
+</svg>

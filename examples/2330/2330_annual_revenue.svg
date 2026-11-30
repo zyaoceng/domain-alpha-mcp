@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif" role="img" aria-label="2330 年度營收">
+<rect width="760" height="400" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="700" fill="#1f3a5f">2330 年度營收</text>
+<line x1="40" y1="330" x2="736" y2="330" stroke="#8a94a3" stroke-width="1"/>
+<rect x="66.0" y="262.8" width="64.0" height="67.2" fill="#1f3a5f" rx="2"/>
+<text x="98" y="256.8" font-size="11" text-anchor="middle" fill="#222">22,639</text>
+<text x="98" y="348" font-size="11" text-anchor="middle" fill="#444">FY22</text>
+<rect x="182.0" y="265.8" width="64.0" height="64.2" fill="#1f3a5f" rx="2"/>
+<text x="214" y="259.8" font-size="11" text-anchor="middle" fill="#222">21,617</text>
+<text x="214" y="348" font-size="11" text-anchor="middle" fill="#444">FY23</text>
+<rect x="298.0" y="244.1" width="64.0" height="85.9" fill="#1f3a5f" rx="2"/>
+<text x="330" y="238.1" font-size="11" text-anchor="middle" fill="#222">28,943</text>
+<text x="330" y="348" font-size="11" text-anchor="middle" fill="#444">FY24</text>
+<rect x="414.0" y="216.9" width="64.0" height="113.1" fill="#1f3a5f" rx="2"/>
+<text x="446" y="210.9" font-size="11" text-anchor="middle" fill="#222">38,091</text>
+<text x="446" y="348" font-size="11" text-anchor="middle" fill="#444">FY25</text>
+<rect x="530.0" y="164.7" width="64.0" height="165.3" fill="#f0a030" rx="2"/>
+<text x="562" y="158.7" font-size="11" text-anchor="middle" fill="#222">55,694</text>
+<text x="562" y="348" font-size="11" text-anchor="middle" fill="#444">FY26E</text>
+<rect x="646.0" y="70.0" width="64.0" height="260.0" fill="#f0a030" rx="2"/>
+<text x="678" y="64.0" font-size="11" text-anchor="middle" fill="#222">87,603</text>
+<text x="678" y="348" font-size="11" text-anchor="middle" fill="#444">FY27E</text>
+<rect x="24" y="44" width="12" height="12" fill="#1f3a5f"/><text x="42" y="54" font-size="11" fill="#444">實際</text>
+<rect x="84" y="44" width="12" height="12" fill="#f0a030"/><text x="102" y="54" font-size="11" fill="#444">預估（細線是 80% 區間）</text>
+<text x="736" y="54" font-size="11" text-anchor="end" fill="#444">單位：億元</text>
+<text x="24" y="366" font-size="12" fill="#1f3a5f" font-weight="600">FY22–FY25 年複合成長率 18.9%</text>
+<text x="24" y="388" font-size="11" fill="#8a94a3">來源：FinMind 整理的公開財報；E 為本工具推估</text>
+</svg>

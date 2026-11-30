@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.agent/
+.claude/
+.cache/
+workspace/
+*.log
+.env
+.DS_Store
+workspace-smoke/
+workspace-*/
+examples-tmp/
+*.mcpb
+PROGRESS.md

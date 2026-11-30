@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 400" width="760" height="400" font-family="'Noto Sans TC','PingFang TC','Microsoft JhengHei','Heiti TC',sans-serif" role="img" aria-label="2330 季度營收">
+<rect width="760" height="400" fill="#ffffff"/>
+<text x="24" y="32" font-size="18" font-weight="700" fill="#1f3a5f">2330 季度營收</text>
+<line x1="40" y1="330" x2="736" y2="330" stroke="#8a94a3" stroke-width="1"/>
+<rect x="52.0" y="257.3" width="39.2" height="72.7" fill="#1f3a5f" rx="2"/>
+<text x="71.63636363636364" y="251.3" font-size="11" text-anchor="middle" fill="#222">9,338</text>
+<text x="71.63636363636364" y="348" font-size="11" text-anchor="middle" fill="#444">2Q25</text>
+<rect x="115.3" y="252.9" width="39.2" height="77.1" fill="#1f3a5f" rx="2"/>
+<text x="134.9090909090909" y="246.9" font-size="11" text-anchor="middle" fill="#222">9,899</text>
+<text x="134.9090909090909" y="348" font-size="11" text-anchor="middle" fill="#444">3Q25</text>
+<rect x="178.6" y="248.5" width="39.2" height="81.5" fill="#1f3a5f" rx="2"/>
+<text x="198.1818181818182" y="242.5" font-size="11" text-anchor="middle" fill="#222">10,461</text>
+<text x="198.1818181818182" y="348" font-size="11" text-anchor="middle" fill="#444">4Q25</text>
+<rect x="241.8" y="241.7" width="39.2" height="88.3" fill="#1f3a5f" rx="2"/>
+<text x="261.4545454545455" y="235.7" font-size="11" text-anchor="middle" fill="#222">11,341</text>
+<text x="261.4545454545455" y="348" font-size="11" text-anchor="middle" fill="#444">1Q26</text>
+<rect x="305.1" y="231.0" width="39.2" height="99.0" fill="#1f3a5f" rx="2"/>
+<text x="324.72727272727275" y="225.0" font-size="11" text-anchor="middle" fill="#222">12,704</text>
+<text x="324.72727272727275" y="348" font-size="11" text-anchor="middle" fill="#444">2Q26</text>
+<rect x="368.4" y="213.6" width="39.2" height="116.4" fill="#1f3a5f" rx="2"/>
+<text x="388" y="207.6" font-size="11" text-anchor="middle" fill="#222">14,942</text>
+<text x="388" y="348" font-size="11" text-anchor="middle" fill="#444">3Q26</text>
+<rect x="431.7" y="199.8" width="39.2" height="130.2" fill="#f0a030" rx="2"/>
+<line x1="451.27272727272725" y1="205.1" x2="451.27272727272725" y2="188.6" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="445.27272727272725" y1="205.1" x2="457.27272727272725" y2="205.1" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="445.27272727272725" y1="188.6" x2="457.27272727272725" y2="188.6" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="451.27272727272725" y="182.6" font-size="11" text-anchor="middle" fill="#222">16,707</text>
+<text x="451.27272727272725" y="348" font-size="11" text-anchor="middle" fill="#444">4Q26E</text>
+<rect x="494.9" y="190.2" width="39.2" height="139.8" fill="#f0a030" rx="2"/>
+<line x1="514.5454545454545" y1="200.5" x2="514.5454545454545" y2="164.6" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="508.5454545454545" y1="200.5" x2="520.5454545454545" y2="200.5" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="508.5454545454545" y1="164.6" x2="520.5454545454545" y2="164.6" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="514.5454545454545" y="158.6" font-size="11" text-anchor="middle" fill="#222">17,945</text>
+<text x="514.5454545454545" y="348" font-size="11" text-anchor="middle" fill="#444">1Q27E</text>
+<rect x="558.2" y="172.3" width="39.2" height="157.7" fill="#f0a030" rx="2"/>
+<line x1="577.8181818181819" y1="186.5" x2="577.8181818181819" y2="136.9" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="571.8181818181819" y1="186.5" x2="583.8181818181819" y2="186.5" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="571.8181818181819" y1="136.9" x2="583.8181818181819" y2="136.9" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="577.8181818181819" y="130.9" font-size="11" text-anchor="middle" fill="#222">20,238</text>
+<text x="577.8181818181819" y="348" font-size="11" text-anchor="middle" fill="#444">2Q27E</text>
+<rect x="621.5" y="146.6" width="39.2" height="183.4" fill="#f0a030" rx="2"/>
+<line x1="641.0909090909091" y1="165.7" x2="641.0909090909091" y2="99.0" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="635.0909090909091" y1="165.7" x2="647.0909090909091" y2="165.7" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="635.0909090909091" y1="99.0" x2="647.0909090909091" y2="99.0" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="641.0909090909091" y="93.0" font-size="11" text-anchor="middle" fill="#222">23,545</text>
+<text x="641.0909090909091" y="348" font-size="11" text-anchor="middle" fill="#444">3Q27E</text>
+<rect x="684.7" y="128.4" width="39.2" height="201.6" fill="#f0a030" rx="2"/>
+<line x1="704.3636363636364" y1="151.9" x2="704.3636363636364" y2="70.0" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="698.3636363636364" y1="151.9" x2="710.3636363636364" y2="151.9" stroke="#7a4b00" stroke-width="1.5"/>
+<line x1="698.3636363636364" y1="70.0" x2="710.3636363636364" y2="70.0" stroke="#7a4b00" stroke-width="1.5"/>
+<text x="704.3636363636364" y="64.0" font-size="11" text-anchor="middle" fill="#222">25,875</text>
+<text x="704.3636363636364" y="348" font-size="11" text-anchor="middle" fill="#444">4Q27E</text>
+<rect x="24" y="44" width="12" height="12" fill="#1f3a5f"/><text x="42" y="54" font-size="11" fill="#444">實際</text>
+<rect x="84" y="44" width="12" height="12" fill="#f0a030"/><text x="102" y="54" font-size="11" fill="#444">預估（細線是 80% 區間）</text>
+<text x="736" y="54" font-size="11" text-anchor="end" fill="#444">單位：億元</text>
+<text x="24" y="388" font-size="11" fill="#8a94a3">來源：FinMind 整理的公開財報；E 為本工具推估，細線為用歷史誤差量出的 80% 區間</text>
+</svg>

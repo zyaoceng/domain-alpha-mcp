@@ -1,0 +1,77 @@
+{
+  "manifest_version": "0.2",
+  "name": "domain-alpha",
+  "display_name": "Domain Alpha",
+  "version": "0.1.0",
+  "description": "把你的產業經驗變成可以用數字回答、可以和財報對帳的投資問題（美股、台股）。",
+  "long_description": "給代號，自動抓財報、股價、分析師預期與新聞，算出不加看法時最貼近財報的數字；再用白話帶你把自己行業裡看到的事，定義成一個核心問題、拆成算式、算出你和市場的差距；財報前鎖定預測，財報後對帳。不給買賣建議。",
+  "author": {
+    "name": "domain-alpha-mcp contributors"
+  },
+  "license": "MIT",
+  "keywords": ["investing", "equity research", "earnings", "台股", "美股"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/mcp/stdio.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/mcp/stdio.js"],
+      "env": {
+        "DOMAIN_ALPHA_HOME": "${user_config.home}",
+        "ALPHAVANTAGE_API_KEY": "${user_config.alphavantage_api_key}",
+        "FINMIND_TOKEN": "${user_config.finmind_token}"
+      }
+    }
+  },
+  "tools": [
+    { "name": "research_start", "description": "給代號，開始研究一家公司" },
+    { "name": "save_company_primer", "description": "存下這家公司的基本功課（怎麼賺錢、產業位置、名詞）" },
+    { "name": "record_evidence", "description": "記錄一個有來源與日期的數字" },
+    { "name": "set_segments", "description": "記錄分業務營收" },
+    { "name": "record_call_topics", "description": "記錄法說會被問最多的主題" },
+    { "name": "save_user_edge", "description": "記下使用者的優勢與觀察" },
+    { "name": "define_core_question", "description": "定義核心問題" },
+    { "name": "build_equation_chain", "description": "建立並計算算式鏈" },
+    { "name": "set_assumptions", "description": "把使用者的看法放進模型" },
+    { "name": "get_model", "description": "看模型與預期差" },
+    { "name": "set_valuation", "description": "設定估值情境" },
+    { "name": "save_answer", "description": "存下使用者的回答" },
+    { "name": "generate_report", "description": "產出報告與 Excel" },
+    { "name": "lock_prediction", "description": "財報前把預測寫死" },
+    { "name": "reconcile", "description": "財報後對帳" },
+    { "name": "ledger", "description": "看預期差帳本" },
+    { "name": "check_accuracy", "description": "這套推估過去有多準" },
+    { "name": "list_research", "description": "列出研究過的公司" }
+  ],
+  "prompts": [
+    { "name": "research", "description": "給代號，照流程帶我做研究", "arguments": ["ticker", "mode"], "text": "請用 Domain Alpha 研究 ${arguments.ticker}。" }
+  ],
+  "user_config": {
+    "home": {
+      "type": "directory",
+      "title": "研究檔放哪裡",
+      "description": "報告、Excel 與研究紀錄會存在這個資料夾。不填就用家目錄下的 DomainAlpha。",
+      "required": false
+    },
+    "alphavantage_api_key": {
+      "type": "string",
+      "title": "Alpha Vantage 金鑰（選填）",
+      "description": "有的話會多抓美股的營收共識。",
+      "sensitive": true,
+      "required": false
+    },
+    "finmind_token": {
+      "type": "string",
+      "title": "FinMind 金鑰（選填）",
+      "description": "台股資料用量大時才需要。",
+      "sensitive": true,
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  }
+}
