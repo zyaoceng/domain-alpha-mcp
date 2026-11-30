@@ -14,7 +14,8 @@ import { SERVER_VERSION, buildServer } from './server.js';
 
 const PORT = Number(process.env.PORT ?? 3333);
 const HOST = process.env.HOST ?? '127.0.0.1';
-const PUBLIC_URL = (process.env.PUBLIC_URL ?? `http://localhost:${PORT}`).replace(/\/$/, '');
+// RENDER_EXTERNAL_URL：Render 會自動帶入服務的對外網址，省掉手動設定 PUBLIC_URL
+const PUBLIC_URL = (process.env.PUBLIC_URL ?? process.env.RENDER_EXTERNAL_URL ?? `http://localhost:${PORT}`).replace(/\/$/, '');
 const KEYS = (process.env.DOMAIN_ALPHA_KEYS ?? '')
   .split(',')
   .map((k) => k.trim())

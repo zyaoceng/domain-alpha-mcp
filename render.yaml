@@ -1,0 +1,25 @@
+# Render 的部署設定（Blueprint）。用法見 README「接到 ChatGPT 或 claude.ai」。
+# 免費方案：15 分鐘沒人用會休眠，喚醒約一分鐘；磁碟不保留，重啟後研究檔與帳本會清空。
+# 要保留資料：把 plan 改成 starter，並取消下面 disk 與 DOMAIN_ALPHA_HOME 的註解。
+services:
+  - type: web
+    name: domain-alpha-mcp
+    runtime: node
+    plan: free
+    buildCommand: npm ci --include=dev
+    startCommand: node dist/mcp/http.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: HOST
+        value: 0.0.0.0
+      # 逗號分隔的金鑰清單；每把金鑰 8–64 個英數字、底線或連字號。金鑰寫在網址裡，等同密碼。
+      - key: DOMAIN_ALPHA_KEYS
+        sync: false
+      # - key: DOMAIN_ALPHA_HOME
+      #   value: /var/data
+    # disk:
+    #   name: domain-alpha-data
+    #   mountPath: /var/data
+    #   sizeGB: 1

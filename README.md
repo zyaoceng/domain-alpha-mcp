@@ -83,7 +83,16 @@ npm run http
 
 打開 `http://localhost:3333` 會看到說明頁，連接器網址是 `http://localhost:3333/mcp`。
 
-正式部署（任何能跑 Docker 或 Node 的主機都可以）：
+用 Render 部署（不用自己管主機）：
+
+1. 打開 `https://render.com/deploy?repo=https://github.com/zyaoceng/domain-alpha-mcp`，登入 Render。
+2. 畫面會要你填 `DOMAIN_ALPHA_KEYS`：自己想一串 16 個字以上的英數字當金鑰，多個人用就用逗號分開。
+3. 部署完成後，連接器網址是 `https://<你的服務名稱>.onrender.com/u/<金鑰>/mcp`。
+
+- 設定在專案裡的 `render.yaml`。預設用免費方案：15 分鐘沒人用會休眠，喚醒約一分鐘；磁碟不保留，重啟後研究檔與帳本會清空。
+- 要保留資料，照 `render.yaml` 裡的註解改成付費方案並掛上磁碟。
+
+其他主機（任何能跑 Docker 或 Node 的都可以）：
 
 ```bash
 docker build -t domain-alpha .
@@ -97,7 +106,7 @@ docker run -p 3333:3333 -v domain-alpha-data:/data -e PUBLIC_URL=https://你的�
 - 金鑰是 8–64 個英數字、底線或連字號。設了 `DOMAIN_ALPHA_KEYS` 之後，只有清單上的金鑰能用。
 - 金鑰寫在網址裡，等同密碼，不要公開貼出來。要開放給不認識的人用，請在前面加上正式的登入機制。
 - claude.ai：設定 → 連接器 → 新增自訂連接器，貼上網址。
-- ChatGPT：設定 → 連接器（需開啟開發者模式）→ 新增，貼上網址，驗證方式選「無」。
+- ChatGPT（只能在網頁版新增）：打開 `chatgpt.com/plugins` → 按「＋」→ Add custom MCP server → 貼上網址，驗證方式選 No authentication。OpenAI 的說明寫的是 Business、Enterprise、Edu 方案可以完整使用，Pro 方案只能用讀取類的工具；其他方案沒有列出，請以你帳號裡實際看到的選項為準。
 - 兩邊的選單名稱可能改版，原則都是「新增自訂 MCP 連接器、貼網址」。
 
 報告與 Excel 會變成可以點開的連結（`/u/<金鑰>/files/...`）。
