@@ -29,24 +29,16 @@ Domain Alpha 是一個 MCP 伺服器（也可以當命令列用）。把它接�
 
 ### 一、接到 Claude Desktop（在自己電腦上跑）
 
-需要 [Node.js 20 以上](https://nodejs.org)。
+需要 [Node.js 20 以上](https://nodejs.org) 與 git。不用先下載這個專案，也不用任何帳號或金鑰。
 
-```bash
-npm install
-```
-
-```bash
-npm run build
-```
-
-打開 Claude Desktop 的設定 → 開發者 → 編輯設定檔，加入（路徑換成你放這個資料夾的絕對路徑）：
+打開 Claude Desktop 的設定 → 開發者 → 編輯設定檔，加入：
 
 ```json
 {
   "mcpServers": {
     "domain-alpha": {
-      "command": "node",
-      "args": ["/絕對路徑/domain-alpha-mcp/dist/mcp/stdio.js"]
+      "command": "npx",
+      "args": ["-y", "github:zyaoceng/domain-alpha-mcp"]
     }
   }
 }
@@ -54,7 +46,20 @@ npm run build
 
 重開 Claude Desktop，對它說：「幫我研究 COST」。研究檔會存在 `~/DomainAlpha/`。
 
-不想手打路徑的話，build 之後執行 `node dist/cli.js connect`，它會印出已經填好路徑的設定。
+- 第一次啟動會先從 GitHub 下載並編譯，會比較久；之後直接用快取。
+- Cursor 等其他支援 MCP 的工具，用同一組 `command` 與 `args`。
+
+想改程式或固定版本，就把專案抓下來：
+
+```bash
+git clone https://github.com/zyaoceng/domain-alpha-mcp.git
+```
+
+```bash
+npm --prefix domain-alpha-mcp install
+```
+
+`npm install` 會順便編譯。之後執行 `node domain-alpha-mcp/dist/cli.js connect`，它會印出已經填好路徑的設定。
 
 也可以包成 Claude Desktop 的一鍵安裝檔（`.mcpb`）：專案裡已經有 `manifest.json`，build 之後在專案資料夾執行 `npx @anthropic-ai/mcpb pack`，把產生的檔案拖進 Claude Desktop 的設定 → 擴充功能。這個 manifest 還沒有實際打包驗證過，打包工具若回報欄位錯誤請照訊息修正。
 
@@ -63,7 +68,7 @@ npm run build
 Claude Code：
 
 ```bash
-claude mcp add domain-alpha -- node /絕對路徑/domain-alpha-mcp/dist/mcp/stdio.js
+claude mcp add domain-alpha -- npx -y github:zyaoceng/domain-alpha-mcp
 ```
 
 ### 二、接到 ChatGPT 或 claude.ai（給家人用最方便）
@@ -273,7 +278,7 @@ Domain Alpha is an MCP server (and a plain CLI) that turns what you know from yo
 - With no view from you, the numbers equal the best mechanical predictor we could backtest: consensus EPS times the company's usual beat (median error 5.0% vs 8.7% for raw consensus, 40 US companies), and for Taiwan the quarter's revenue from published monthly revenue (error about 0% once three months are out).
 - Your own observations enter through a chain of numbers (`build_equation_chain`); the server does all arithmetic, finds the weakest step, and back-solves what the market implies.
 - Before earnings you lock the prediction; after earnings `reconcile` fills in actuals and stock returns.
-- Quick start: `npm install && npm run build`, then `node dist/cli.js connect` prints the config for Claude Desktop, Claude Code and the HTTP mode used by ChatGPT and claude.ai.
+- Quick start: add `"command": "npx", "args": ["-y", "github:zyaoceng/domain-alpha-mcp"]` to your MCP client config (Claude Desktop, Claude Code, Cursor). Or clone the repo, run `npm install` (it builds), and `node dist/cli.js connect` prints the config, including the HTTP mode used by ChatGPT and claude.ai.
 - Tool output and reports are currently written in Traditional Chinese; the chat model translates on the fly.
 - It is a research tool, not investment advice.
 
