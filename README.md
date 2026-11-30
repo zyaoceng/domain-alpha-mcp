@@ -29,7 +29,7 @@ Domain Alpha 是一個 MCP 伺服器（也可以當命令列用）。把它接�
 
 ### 一、接到 Claude Desktop（在自己電腦上跑）
 
-需要 [Node.js 20 以上](https://nodejs.org) 與 git。不用先下載這個專案，也不用任何帳號或金鑰。
+需要 [Node.js 20 以上](https://nodejs.org)。不用先下載這個專案，也不用任何帳號或金鑰。
 
 打開 Claude Desktop 的設定 → 開發者 → 編輯設定檔，加入：
 
@@ -38,7 +38,7 @@ Domain Alpha 是一個 MCP 伺服器（也可以當命令列用）。把它接�
   "mcpServers": {
     "domain-alpha": {
       "command": "npx",
-      "args": ["-y", "github:zyaoceng/domain-alpha-mcp"]
+      "args": ["-y", "domain-alpha-mcp"]
     }
   }
 }
@@ -46,7 +46,7 @@ Domain Alpha 是一個 MCP 伺服器（也可以當命令列用）。把它接�
 
 重開 Claude Desktop，對它說：「幫我研究 COST」。研究檔會存在 `~/DomainAlpha/`。
 
-- 第一次啟動會先從 GitHub 下載並編譯，會比較久；之後直接用快取。
+- 第一次啟動會先從 npm 下載，會比較久；之後直接用快取。
 - Cursor 等其他支援 MCP 的工具，用同一組 `command` 與 `args`。
 
 想改程式或固定版本，就把專案抓下來：
@@ -63,12 +63,12 @@ npm --prefix domain-alpha-mcp install
 
 也可以包成 Claude Desktop 的一鍵安裝檔（`.mcpb`）：專案裡已經有 `manifest.json`，build 之後在專案資料夾執行 `npx @anthropic-ai/mcpb pack`，把產生的檔案拖進 Claude Desktop 的設定 → 擴充功能。這個 manifest 還沒有實際打包驗證過，打包工具若回報欄位錯誤請照訊息修正。
 
-套件發佈到 npm 之後，設定可以簡化成 `"command": "npx", "args": ["-y", "domain-alpha-mcp"]`，不需要先下載與 build。
+想用還沒發佈到 npm 的最新版，把 `domain-alpha-mcp` 換成 `github:zyaoceng/domain-alpha-mcp`（需要 git，啟動時會先編譯）。
 
 Claude Code：
 
 ```bash
-claude mcp add domain-alpha -- npx -y github:zyaoceng/domain-alpha-mcp
+claude mcp add domain-alpha -- npx -y domain-alpha-mcp
 ```
 
 ### 二、接到 ChatGPT 或 claude.ai（給家人用最方便）
@@ -135,7 +135,7 @@ npx tsx src/cli.ts run NVDA
 | `segments <代號> --file x.json` | 記錄分業務營收 |
 | `assume <代號> op_margin 1Q27 65 --unit pct --basis "原因"` | 放進自己的假設 |
 
-build 之後可以用 `node dist/cli.js` 取代 `npx tsx src/cli.ts`。
+build 之後可以用 `node dist/cli.js` 取代 `npx tsx src/cli.ts`。沒有下載專案也可以直接跑：`npx -y -p domain-alpha-mcp domain-alpha run NVDA`。
 
 想每天自動更新、完全不開 AI：把 `auto` 排進系統排程。例如 macOS 或 Linux 的 crontab（每天早上 7 點）：
 
@@ -278,7 +278,7 @@ Domain Alpha is an MCP server (and a plain CLI) that turns what you know from yo
 - With no view from you, the numbers equal the best mechanical predictor we could backtest: consensus EPS times the company's usual beat (median error 5.0% vs 8.7% for raw consensus, 40 US companies), and for Taiwan the quarter's revenue from published monthly revenue (error about 0% once three months are out).
 - Your own observations enter through a chain of numbers (`build_equation_chain`); the server does all arithmetic, finds the weakest step, and back-solves what the market implies.
 - Before earnings you lock the prediction; after earnings `reconcile` fills in actuals and stock returns.
-- Quick start: add `"command": "npx", "args": ["-y", "github:zyaoceng/domain-alpha-mcp"]` to your MCP client config (Claude Desktop, Claude Code, Cursor). Or clone the repo, run `npm install` (it builds), and `node dist/cli.js connect` prints the config, including the HTTP mode used by ChatGPT and claude.ai.
+- Quick start: add `"command": "npx", "args": ["-y", "domain-alpha-mcp"]` to your MCP client config (Claude Desktop, Claude Code, Cursor). Or clone the repo, run `npm install` (it builds), and `node dist/cli.js connect` prints the config, including the HTTP mode used by ChatGPT and claude.ai.
 - Tool output and reports are currently written in Traditional Chinese; the chat model translates on the fly.
 - It is a research tool, not investment advice.
 
