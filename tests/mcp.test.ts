@@ -64,6 +64,14 @@ describe('MCP 伺服器', () => {
     expect(text(res)).toContain('給助理');
   });
 
+  it('應該在代號找不到時要求助理停下來，不要自己另寫研究架構', async () => {
+    const res = await client.callTool({ name: 'research_start', arguments: { ticker: 'ZZNOPE' } });
+    expect(res.isError).toBe(true);
+    expect(text(res)).toContain('找不到代號 ZZNOPE');
+    expect(text(res)).toContain('不要改用你自己的知識');
+    expect(text(res)).toContain('停下來問他下一步');
+  });
+
   it('應該在還沒備料就記錄數字時提醒先執行 research_start', async () => {
     const res = await client.callTool({
       name: 'record_evidence',

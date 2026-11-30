@@ -8,7 +8,7 @@ import { backtestSeries, median, type BacktestSummary } from './forecast.js';
 import { Http, today } from './http.js';
 import { lockPrediction, reconcileEntry, summarizeLedger, type LedgerEntry, type LedgerSummary, type ReconcileOutcome } from './ledger.js';
 import { getAlphaVantageEstimates, getNasdaqConsensus, getNews, getPrices } from './market.js';
-import { buildModel, type ModelResult } from './model.js';
+import { MIN_QUARTERS_FOR_TREND, buildModel, type ModelResult } from './model.js';
 import { fmtMoney, loc, money, useCurrency, type Currency } from './money.js';
 import { loadTaiwanFundamentals, parseTaiwanTicker } from './tw.js';
 import { addDays, loadFundamentals, normalizeTicker, shiftQuarter, shiftYm } from './sec.js';
@@ -155,7 +155,15 @@ export function buildSeeds(s: Omit<Snapshot, 'seeds'>): QuestionSeed[] {
   }
 
   let demandQ: string;
-  if (marketYoy !== null && trendYoy !== null) {
+  if (model.limitedHistory) {
+    // 剛上市：沒有去年同季可比，也沒有走勢可推，照實列出已知的幾季
+    const known = f.quarters
+      .filter((q) => q.revenue !== null)
+      .slice(-4)
+      .map((q) => `${q.label} ${usdM(q.revenue)} 百萬美元`)
+      .join(' → ');
+    demandQ = `這家公司的季度財報只有 ${f.quarters.length} 季（${known}），還不能用過去的走勢推下一季。${marketYoy !== null ? `${marketName}下一季（${next.label}）是 ${usdM(next.revenue.value)} 百萬美元。` : `目前下一季（${next.label}）先沿用最近一季的數字當起點，不是推估。`}你在工作或生活裡看到的訂單、客流、客戶預算，最近是變熱還是變冷？`;
+  } else if (marketYoy !== null && trendYoy !== null) {
     const gap = marketYoy - trendYoy;
     demandQ = `這家公司的營收年增率最近四季是 ${yoyText}。${marketName}下一季（${next.label}）是 ${pctStr(marketYoy)}；照過去的走勢推下去是 ${pctStr(trendYoy)}。${Math.abs(gap) > 0.02 ? `也就是市場認為成長會${gap < 0 ? '放慢' : '加快'}。` : '兩者差不多。'}你在工作或生活裡看到的訂單、客流、客戶預算，比較像哪一個？`;
   } else {
@@ -167,7 +175,9 @@ export function buildSeeds(s: Omit<Snapshot, 'seeds'>): QuestionSeed[] {
     question: demandQ,
     why: '營收是財報上第一個被拿來和預期比的數字；需求的轉折通常先出現在第一線，之後才進到財報。',
     data: [
-      `趨勢推估 ${next.label} 營收 ${usdM(next.trendRevenue.value)} 百萬美元（80% 區間 ${usdM(next.trendRevenue.low)}–${usdM(next.trendRevenue.high)}）`,
+      model.limitedHistory
+        ? `最近一季營收 ${usdM(next.trendRevenue.value)} 百萬美元（歷史不足，沿用當起點，不是推估）`
+        : `趨勢推估 ${next.label} 營收 ${usdM(next.trendRevenue.value)} 百萬美元（80% 區間 ${usdM(next.trendRevenue.low)}–${usdM(next.trendRevenue.high)}）`,
       ...(next.consensusRevenue ? [`賣方共識 ${usdM(next.consensusRevenue.value)} 百萬美元（${next.consensusRevenue.source}）`] : ['賣方營收共識：尚無資料']),
       ...(next.guidanceRevenue ? [`公司財測 ${usdM(next.guidanceRevenue.low)}–${usdM(next.guidanceRevenue.high)} 百萬美元（${next.guidanceRevenue.source}）`] : ['公司財測：尚無資料']),
     ],
@@ -195,8 +205,8 @@ export function buildSeeds(s: Omit<Snapshot, 'seeds'>): QuestionSeed[] {
     topic: '成本與利潤率',
     question:
       next.marginSource === 'implied'
-        ? `每 100 元營收留下多少營業利益：${margins.join(' → ')}。分析師對每股盈餘的預期，換算起來等於認為下一季是 ${pctStr(next.opMargin.value)}；照過去的走勢是 ${pctStr(next.trendMargin)}。你知道的成本（原料、人力、運費、促銷、產能利用率）最近是變貴還是變便宜？`
-        : `每 100 元營收留下多少營業利益：${margins.join(' → ')}。照過去的走勢，下一季是 ${pctStr(next.opMargin.value)}（區間 ${pctStr(next.opMargin.low)}–${pctStr(next.opMargin.high)}）。你知道的成本（原料、人力、運費、促銷、產能利用率）最近是變貴還是變便宜？`,
+        ? `每 100 元營收留下多少營業利益：${margins.join(' → ')}。分析師對每股盈餘的預期，換算起來等於認為下一季是 ${pctStr(next.opMargin.value)}；${model.limitedHistory ? '最近一季' : '照過去的走勢'}是 ${pctStr(next.trendMargin)}。你知道的成本（原料、人力、運費、促銷、產能利用率）最近是變貴還是變便宜？`
+        : `每 100 元營收留下多少營業利益：${margins.join(' → ')}。${model.limitedHistory ? '歷史不足，先沿用最近一季' : '照過去的走勢'}，下一季是 ${pctStr(next.opMargin.value)}（區間 ${pctStr(next.opMargin.low)}–${pctStr(next.opMargin.high)}）。你知道的成本（原料、人力、運費、促銷、產能利用率）最近是變貴還是變便宜？`,
     why: '利潤率差 1 個百分點，對每股盈餘的影響常常比營收差 1% 大得多。',
     data: [`依據：${model.assumptions.find((a) => a.key === 'op_margin')?.basis ?? ''}`],
     suggestedMetric: `${next.label} 營業利益率（%）`,
@@ -209,11 +219,11 @@ export function buildSeeds(s: Omit<Snapshot, 'seeds'>): QuestionSeed[] {
     seeds.push({
       id: 'expectation',
       topic: '市場已經預期了什麼',
-      question: `分析師預期下一季每股賺 ${next.consensusEps.value.toFixed(2)} 美元${next.consensusEps.analysts ? `（${next.consensusEps.analysts} 位` : '（'}${next.consensusEps.low !== null && next.consensusEps.high !== null ? `，最低 ${next.consensusEps.low.toFixed(2)}、最高 ${next.consensusEps.high.toFixed(2)}` : ''}）。${a && a.typicalBeatPct !== null ? `這家公司最近 ${model.accuracy.beatSample} 季，實際數字比預期高的中位數是 ${a.typicalBeatPct.toFixed(1)}%，所以照慣例會落在 ${a.value.toFixed(2)} 美元附近，股價通常已經把這個慣例算進去。` : ''}${a && next.trendAdjEps !== null && Math.abs(next.trendAdjEps / a.value - 1) > 0.05 ? `如果營收和利潤率都照過去的走勢，算出來是 ${next.trendAdjEps.toFixed(2)} 美元，比這個數字${next.trendAdjEps > a.value ? '高' : '低'} ${pctStr(Math.abs(next.trendAdjEps / a.value - 1), 0)}：也就是市場認為成長或利潤率會比過去${next.trendAdjEps > a.value ? '差' : '好'}。` : ''}會讓股價動的，是讓數字偏離這個慣例的事。你手上有沒有什麼，是你覺得分析師還沒算進去的？`,
+      question: `分析師預期下一季每股賺 ${next.consensusEps.value.toFixed(2)} 美元${next.consensusEps.analysts ? `（${next.consensusEps.analysts} 位` : '（'}${next.consensusEps.low !== null && next.consensusEps.high !== null ? `，最低 ${next.consensusEps.low.toFixed(2)}、最高 ${next.consensusEps.high.toFixed(2)}` : ''}）。${a && a.typicalBeatPct !== null ? `這家公司最近 ${model.accuracy.beatSample} 季，實際數字比預期高的中位數是 ${a.typicalBeatPct.toFixed(1)}%，所以照慣例會落在 ${a.value.toFixed(2)} 美元附近，股價通常已經把這個慣例算進去。` : ''}${a && next.trendAdjEps !== null && Math.abs(next.trendAdjEps / a.value - 1) > 0.05 ? `${model.limitedHistory ? '如果營收和利潤率都和最近一季一樣' : '如果營收和利潤率都照過去的走勢'}，算出來是 ${next.trendAdjEps.toFixed(2)} 美元，比這個數字${next.trendAdjEps > a.value ? '高' : '低'} ${pctStr(Math.abs(next.trendAdjEps / a.value - 1), 0)}：也就是市場認為成長或利潤率會比過去${next.trendAdjEps > a.value ? '差' : '好'}。` : ''}會讓股價動的，是讓數字偏離這個慣例的事。你手上有沒有什麼，是你覺得分析師還沒算進去的？`,
       why: '能賺錢的不是知道公司好，而是知道公司和市場預期的差距；這個差距會在財報日被揭露。',
       data: [
         `共識來源：${next.consensusEps.source}`,
-        next.trendAdjEps !== null ? `只看歷史走勢的趨勢推估：${next.trendAdjEps.toFixed(2)} 美元（獨立對照，誤差比共識大）` : '趨勢推估的可比 EPS：尚無資料',
+        next.trendAdjEps !== null ? `${model.limitedHistory ? '營收與利潤率都沿用最近一季算出來' : '只看歷史走勢的趨勢推估'}：${next.trendAdjEps.toFixed(2)} 美元（獨立對照，誤差比共識大）` : '趨勢推估的可比 EPS：尚無資料',
         ...sur.map((x) => `${x.ym} 實際 ${x.actual.toFixed(2)}／預期 ${x.consensus?.toFixed(2) ?? '—'}（${x.surprisePct ?? '—'}%）`),
       ],
       suggestedMetric: `${next.label} 每股盈餘（美元）`,
@@ -274,14 +284,21 @@ export async function snapshot(ctx: Ctx, tickerRaw: string, opts: { language?: L
   const ticker = caseKey(tickerRaw);
   const fundamentals = await loadCompany(ctx.http, tickerRaw);
   const isTw = fundamentals.profile.market === 'TW';
-  if (fundamentals.quarters.filter((q) => q.revenue !== null && q.revenue > 0).length < 5) {
+  const usable = fundamentals.quarters.filter((q) => q.revenue !== null && q.revenue > 0).length;
+  if (usable === 0) {
     throw new Error(
       isTw
-        ? `${ticker} 找不到足夠的季度財報（至少要 5 季）。ETF、特別股、剛上市的公司都沒有可用的財報；請改給一般上市櫃公司的代號。`
-        : `${ticker} 在 SEC 的季度結構化資料不到 5 季。常見原因：它是外國發行人（申報 20-F，例如 ADR），或剛上市不久。如果這家公司也在台灣掛牌，請改用台股代號（例如台積電是 2330）。`,
+        ? `${ticker} 找不到季度財報。ETF、特別股都沒有可用的財報；請改給一般上市櫃公司的代號。`
+        : `${ticker} 在 SEC 沒有可用的季度結構化資料。常見原因：它是外國發行人（申報 20-F，例如 ADR）、ETF，或還沒申報過第一份季報。如果這家公司也在台灣掛牌，請改用台股代號（例如台積電是 2330）。`,
     );
   }
   const dataGaps: string[] = [];
+  // 剛上市的公司照樣能研究：核心問題與算式鏈不需要長歷史，只有趨勢推估做不了
+  if (usable < MIN_QUARTERS_FOR_TREND) {
+    dataGaps.push(
+      `結構化的季度財報只有 ${usable} 季（多半是剛上市），不夠用過去的走勢推估。下面的營收起點是「沿用上一季」，不是推估，誤差會很大；請從公開說明書或財報新聞稿找到公司財測、賣方共識，用 record_evidence 記下來取代它。`,
+    );
+  }
   let prices: PriceHistory | null = null;
   try {
     prices = await getPrices(ctx.http, fundamentals.profile.priceSymbol);

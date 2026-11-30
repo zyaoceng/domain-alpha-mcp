@@ -1,6 +1,6 @@
 {
   "name": "domain-alpha-mcp",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "把你的產業經驗變成可以對帳的投資問題：個股研究 workflow 的 MCP 伺服器與命令列（備料、核心問題拆解、營收模型、估值、報告、預期差帳本）。",
   "type": "module",
   "license": "MIT",

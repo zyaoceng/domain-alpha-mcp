@@ -50,6 +50,8 @@ const SOURCE_LABEL: Record<string, string> = {
 };
 
 const REV_SOURCE: Record<string, string> = { user: '你的看法', monthly: '已公布的月營收', consensus: '賣方共識', guidance: '公司財測加上過去超出幅度', trend: '趨勢推估' };
+/** 歷史不足時「趨勢」其實是沿用上一季，名稱要照實寫 */
+const revSourceName = (source: string, limited: boolean): string => (limited && source === 'trend' ? '沿用上一季（歷史不足）' : REV_SOURCE[source]);
 
 function summarySection(s: Snapshot): Section {
   const next = s.model.forecast[0];
@@ -81,7 +83,7 @@ function summarySection(s: Snapshot): Section {
         ? `你的看法讓下一季營收偏離市場 ${signed(next.userDelta.revenuePct)}、每股盈餘偏離 ${next.userDelta.epsPct !== null ? signed(next.userDelta.epsPct) : '尚無資料'}；這個偏離就是你的預期差。`
         : next.anchorEps && next.marginSource === 'implied'
           ? '還沒有放進你的看法，所以上面的數字等於市場預期加上這家公司過去慣常超出的幅度；偏離為 0。'
-          : `還沒有放進你的看法，而且沒有可用的分析師共識：營收來自${REV_SOURCE[next.revenueSource]}，營業利益率來自趨勢推估。`,
+          : `還沒有放進你的看法，而且沒有可用的分析師共識：營收來自${revSourceName(next.revenueSource, s.model.limitedHistory)}，營業利益率來自${s.model.limitedHistory ? '最近一季' : '趨勢推估'}。`,
     );
     for (const c of s.model.comparisons.filter((x) => x.period === next.label && x.flagged)) {
       bullets.push(`${c.metric === 'revenue' ? '營收' : '每股盈餘'}比${c.otherName}${c.diffPct >= 0 ? '高' : '低'} ${Math.abs(c.diffPct).toFixed(1)}%，差距超過 10%，需要確認原因。`);
@@ -300,7 +302,7 @@ function modelSection(s: Snapshot): Section {
   const base = m.history.length - hist.length;
   const rows: string[][] = [
     row('營收（百萬美元）', (q) => usdM(q.revenue), (q) => usdM(q.revenue.value)),
-    row('營收來源', () => '實際', (q) => REV_SOURCE[q.revenueSource].replace('加上過去超出幅度', '')),
+    row('營收來源', () => '實際', (q) => revSourceName(q.revenueSource, m.limitedHistory).replace('加上過去超出幅度', '')),
     row('趨勢推估營收（對照）', () => '', (q) => usdM(q.trendRevenue.value)),
     ['營收年增率', ...hist.map((_, i) => yoyOf(base + i)), ...m.forecast.map((q) => pctStr(q.yoy))],
     row('營業利益率', (q) => pctStr(q.opIncome !== null && q.revenue ? q.opIncome / q.revenue : null), (q) => pctStr(q.opMargin.value)),

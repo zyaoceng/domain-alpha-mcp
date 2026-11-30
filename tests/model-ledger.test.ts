@@ -63,8 +63,8 @@ describe('模型', () => {
     expect(m.comparisons.some((x) => x.metric === 'eps' && x.period === '1Q27')).toBe(true);
   });
 
-  it('應該在歷史不到 5 季時說明無法建模', () => {
-    expect(() => buildModel({ fundamentals: fakeFundamentals(3), consensus: null, evidence: [], overrides: [] })).toThrow('不到 5 季');
+  it('應該在完全沒有季度營收時說明無法建模', () => {
+    expect(() => buildModel({ fundamentals: fakeFundamentals(0), consensus: null, evidence: [], overrides: [] })).toThrow('沒有可用的季度營收');
   });
 
   it('應該在利益率有季節性時選用去年同季法', () => {
@@ -142,6 +142,46 @@ describe('以市場預期為錨', () => {
     expect(m.guidanceBeatsPct).toHaveLength(1);
     expect(m.guidanceBeatsPct[0]).toBeGreaterThan(2);
     expect(m.guidanceBeatsPct[0]).toBeLessThan(4);
+  });
+});
+
+describe('剛上市、季度歷史不足的公司', () => {
+  it('應該在只有 3 季時照樣建出模型，營收沿用最近一季並標示歷史不足', () => {
+    const f = fakeFundamentals(3);
+    const m = buildModel({ fundamentals: f, consensus: null, evidence: [], overrides: [] });
+    const q = m.forecast[0];
+    expect(m.limitedHistory).toBe(true);
+    expect(q.revenue.value).toBeCloseTo(f.quarters[2].revenue ?? 0, 0);
+    expect(q.revenueBasis).toContain('沿用上一季');
+    expect(q.opMargin.value).toBeCloseTo(0.2, 6);
+    expect(Number.isFinite(q.eps.value)).toBe(true);
+    expect(m.notes.join('')).toContain('只有 3 季');
+    // 歷史不足時不外推：往後每一季都沿用最近一季，區間至少 15%
+    const last = f.quarters[2].revenue ?? 0;
+    expect(m.forecast.every((x) => Math.abs(x.revenue.value - last) < 1)).toBe(true);
+    expect(q.revenue.low).toBeLessThanOrEqual(last * Math.exp(-0.15) + 1);
+  });
+
+  it('應該讓每股盈餘等於共識，不拿兩季的超出幅度去調整', () => {
+    const f = fakeFundamentals(3);
+    const c = emptyConsensus();
+    // 上市後只公布過兩季，兩季都大幅超出共識
+    for (const q of f.quarters.slice(-2)) {
+      const actual = (q.epsDiluted ?? 0) + 0.5;
+      c.surprises.push({ ym: q.ym, dateReported: q.filed, actual, consensus: actual / 1.9, surprisePct: 90 });
+    }
+    c.quarterlyEps.push({ ym: '2022-12', mean: 3.1, high: null, low: null, analysts: 10, revisionsUp: null, revisionsDown: null });
+    const m = buildModel({ fundamentals: f, consensus: c, evidence: [], overrides: [] });
+    const q = m.forecast[0];
+    expect(m.accuracy.typicalBeatPct).toBeNull();
+    expect(q.anchorEps?.value).toBeCloseTo(3.1, 6);
+    expect(q.marginSource).toBe('implied');
+    expect(q.adjEps?.value).toBeCloseTo(3.1, 6);
+  });
+
+  it('應該在季數足夠時不標示歷史不足', () => {
+    const m = buildModel({ fundamentals: fakeFundamentals(20), consensus: null, evidence: [], overrides: [] });
+    expect(m.limitedHistory).toBe(false);
   });
 });
 

@@ -3,6 +3,7 @@ import { Http, TTL, asArray, asNumber, asString, field, pathGet } from './http.j
 import type { CompanyProfile, FilingRef, Fundamentals, QuarterRow } from './types.js';
 
 const SEC_TICKERS_URL = 'https://www.sec.gov/files/company_tickers.json';
+const EDGAR_ENTITY_SEARCH_URL = 'https://efts.sec.gov/LATEST/search-index?keysTyped=';
 const MIRROR_URL =
   'https://raw.githubusercontent.com/jadchaar/sec-cik-mapper/main/mappings/stocks/ticker_to_cik.json';
 
@@ -27,7 +28,36 @@ async function loadBundledMap(): Promise<Record<string, string>> {
   return bundled;
 }
 
-/** 代號 → SEC 公司編號（10 碼）。順序：SEC 官方（有設識別字串時）→ 公開鏡像 → 套件內建的快照。 */
+export interface EntityHit {
+  cik: string;
+  name: string;
+  tickers: string[];
+}
+
+/**
+ * SEC 自己的公司搜尋（每天更新）。對照表鏡像停在 2025 年 2 月，之後上市的公司只有這裡查得到；
+ * 找不到代號時也用它列出候選。
+ */
+export async function searchEdgarEntities(http: Http, query: string): Promise<EntityHit[]> {
+  const data = await http.getJson(`${EDGAR_ENTITY_SEARCH_URL}${encodeURIComponent(query)}`, { ttlMs: TTL.day });
+  const out: EntityHit[] = [];
+  for (const hit of asArray(pathGet(data, 'hits', 'hits'))) {
+    const id = asString(field(hit, '_id'));
+    if (!/^\d{1,10}$/.test(id)) continue;
+    const src = field(hit, '_source');
+    out.push({
+      cik: id.padStart(10, '0'),
+      name: asString(field(src, 'entity')).replace(/\s*\([^)]*\)\s*$/, ''),
+      tickers: asString(field(src, 'tickers'))
+        .split(/[,\s]+/)
+        .map((s) => s.trim().toUpperCase())
+        .filter(Boolean),
+    });
+  }
+  return out;
+}
+
+/** 代號 → SEC 公司編號（10 碼）。順序：SEC 官方清單（有設識別字串時）→ SEC 公司搜尋 → 公開鏡像 → 套件內建的快照。 */
 export async function resolveCik(http: Http, ticker: string): Promise<string> {
   const t = normalizeTicker(ticker);
   if (/^\d{4,6}$/.test(t)) {
@@ -50,6 +80,15 @@ export async function resolveCik(http: Http, ticker: string): Promise<string> {
       // 官方清單拿不到就用鏡像
     }
   }
+  let candidates: EntityHit[] = [];
+  try {
+    candidates = (await searchEdgarEntities(http, t)).filter((h) => h.tickers.length > 0);
+    // 只認代號完全相同的；名字裡剛好有這幾個字的別家公司不算
+    const exact = candidates.find((h) => h.tickers.includes(t));
+    if (exact) return exact.cik;
+  } catch {
+    // 公司搜尋連不上就用鏡像
+  }
   try {
     const m = await http.getJson(MIRROR_URL, { ttlMs: TTL.week });
     const v = field(m, t);
@@ -60,8 +99,14 @@ export async function resolveCik(http: Http, ticker: string): Promise<string> {
   const snap = await loadBundledMap();
   const hit = snap[t];
   if (hit) return hit.padStart(10, '0');
+  const suggest = candidates
+    .slice(0, 3)
+    .map((h) => `${h.tickers[0]}（${h.name}）`)
+    .join('、');
   throw new Error(
-    `找不到代號 ${t}。這一版只支援在美國 SEC 申報 10-Q／10-K 的公司；請確認代號，或改用公司在美國掛牌的代號。`,
+    `找不到代號 ${t}。支援的是在美國 SEC 申報 10-Q／10-K 的公司，以及台股（4–6 位數字代號）。${
+      suggest ? `SEC 的公司搜尋裡名稱相近的有：${suggest}。` : '請確認代號，或改用公司在美國掛牌的代號。'
+    }`,
   );
 }
 
@@ -212,6 +257,17 @@ export function toQuarterly(flows: Flow[], mode: 'sum' | 'average' = 'sum'): QVa
     }
   }
   const direct = [...out.values()];
+  // 往回推第一季：公司只申報了「上半年」與「第二季」時（剛上市的公司常見），第一季＝上半年−第二季
+  for (const c of flows) {
+    if (c.days <= 125 || c.days > 200) continue;
+    const q = direct.find((d) => d.end === c.end);
+    if (!q) continue;
+    const end = addDays(q.start, -1);
+    const days = dayDiff(c.start, end);
+    if (!isQuarterLen(days) || out.has(end)) continue;
+    const val = mode === 'sum' ? c.val - q.val : (c.val * c.days - q.val * dayDiff(q.start, q.end)) / Math.max(days, 1);
+    out.set(end, { end, start: c.start, val, filed: c.filed, derived: true });
+  }
   const cums = flows
     .filter((f) => f.days > 125 && f.days <= 385)
     .sort((a, b) => a.end.localeCompare(b.end) || a.days - b.days);
