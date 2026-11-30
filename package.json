@@ -26,7 +26,16 @@
     "mcp": "tsx src/mcp/stdio.ts",
     "http": "tsx src/mcp/http.ts",
     "backtest": "tsx scripts/backtest-basket.ts",
-    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+    "prepare": "npm run build",
+    "prepublishOnly": "npm run typecheck && npm test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/zyaoceng/domain-alpha-mcp.git"
+  },
+  "homepage": "https://github.com/zyaoceng/domain-alpha-mcp#readme",
+  "bugs": {
+    "url": "https://github.com/zyaoceng/domain-alpha-mcp/issues"
   },
   "engines": {
     "node": ">=20"
