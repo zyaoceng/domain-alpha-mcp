@@ -19,6 +19,8 @@ const text = (res: unknown): string => {
 };
 
 beforeAll(async () => {
+  // 選題關卡（要等使用者回答才定題）另外有專門的測試；其餘測試先關掉
+  process.env.DOMAIN_ALPHA_MIN_REPLY_SECONDS = '0';
   const home = await mkdtemp(path.join(os.tmpdir(), 'domain-alpha-test-'));
   const ws = resolveWorkspace(home);
   // 測試不連網：任何對外請求都回 503
@@ -72,6 +74,45 @@ describe('MCP 伺服器', () => {
     expect(text(res)).toContain('停下來問他下一步');
   });
 
+  it('應該擋住助理沒等使用者選題就定義核心問題', async () => {
+    process.env.DOMAIN_ALPHA_MIN_REPLY_SECONDS = '30';
+    try {
+      await saveCase(ctx.ws, { ...newCase('GATE', 'Gate Corp', 'zh-TW'), firstStepShownAt: new Date().toISOString() });
+      const args = { ticker: 'gate', chosen_by: 'user_own', user_words: '我想研究需求', question: '需求', definition: 'd', metric: 'm', unit: '%', counts_as_answer: 'a', not_an_answer: 'n' };
+      const tooSoon = await client.callTool({ name: 'define_core_question', arguments: args });
+      expect(tooSoon.isError).toBe(true);
+      expect(text(tooSoon)).toContain('使用者還沒有機會看完並選題');
+      // 使用者過了一分鐘才回答：放行
+      await saveCase(ctx.ws, { ...newCase('GATE', 'Gate Corp', 'zh-TW'), firstStepShownAt: new Date(Date.now() - 60_000).toISOString() });
+      const ok = await client.callTool({ name: 'define_core_question', arguments: args });
+      expect(ok.isError).toBeFalsy();
+      expect(text(ok)).toContain('這樣定義對嗎');
+    } finally {
+      process.env.DOMAIN_ALPHA_MIN_REPLY_SECONDS = '0';
+    }
+  });
+
+  it('應該擋住助理拿別的題目頂替分析師的主題', async () => {
+    const args = { ticker: 'topic', chosen_by: 'analyst_topic', user_words: '我選 A 的第 1 個', question: '需求是加速還是放緩', definition: 'd', metric: 'm', unit: '%', counts_as_answer: 'a', not_an_answer: 'n' };
+    await saveCase(ctx.ws, newCase('TOPIC', 'Topic Corp', 'zh-TW'));
+    const none = await client.callTool({ name: 'define_core_question', arguments: args });
+    expect(none.isError).toBe(true);
+    expect(text(none)).toContain('還沒有整理出分析師的提問');
+
+    await saveCase(ctx.ws, { ...newCase('TOPIC', 'Topic Corp', 'zh-TW'), qaTopics: [{ topic: '算力部署', count: 7, examples: [] }] });
+    const wrong = await client.callTool({ name: 'define_core_question', arguments: { ...args, analyst_topic: '需求' } });
+    expect(wrong.isError).toBe(true);
+    expect(text(wrong)).toContain('必須是記錄過的：算力部署');
+    const right = await client.callTool({ name: 'define_core_question', arguments: { ...args, question: '算力部署', analyst_topic: '算力部署' } });
+    expect(right.isError).toBeFalsy();
+  });
+
+  it('應該要求定題時附上使用者的原話', async () => {
+    await saveCase(ctx.ws, newCase('WORDS', 'Words Corp', 'zh-TW'));
+    const res = await client.callTool({ name: 'define_core_question', arguments: { ticker: 'words', question: '需求', definition: 'd', metric: 'm', unit: '%', counts_as_answer: 'a', not_an_answer: 'n' } });
+    expect(res.isError).toBe(true);
+  });
+
   it('應該在還沒備料就記錄數字時提醒先執行 research_start', async () => {
     const res = await client.callTool({
       name: 'record_evidence',
@@ -86,7 +127,7 @@ describe('MCP 伺服器', () => {
     const q = text(
       await client.callTool({
         name: 'define_core_question',
-        arguments: { ticker: 'test', question: '新店能不能帶動營收', definition: '營收＝門市數×單店營收', metric: '下一季營收', unit: '百萬美元', counts_as_answer: '門市數與單店營收', not_an_answer: '匯率', linked_assumption: { key: 'revenue', period: 'Q1 FY27' } },
+        arguments: { ticker: 'test', chosen_by: 'user_own', user_words: '我想研究新店能不能帶動營收', question: '新店能不能帶動營收', definition: '營收＝門市數×單店營收', metric: '下一季營收', unit: '百萬美元', counts_as_answer: '門市數與單店營收', not_an_answer: '匯率', linked_assumption: { key: 'revenue', period: 'Q1 FY27' } },
       }),
     );
     const id = /question_id：(\S+)/.exec(q)?.[1] ?? '';

@@ -2,7 +2,7 @@
   "manifest_version": "0.2",
   "name": "domain-alpha",
   "display_name": "Domain Alpha",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "把你的產業經驗變成可以用數字回答、可以和財報對帳的投資問題（美股、台股）。",
   "long_description": "給代號，自動抓財報、股價、分析師預期與新聞，算出不加看法時最貼近財報的數字；再用白話帶你把自己行業裡看到的事，定義成一個核心問題、拆成算式、算出你和市場的差距；財報前鎖定預測，財報後對帳。不給買賣建議。",
   "author": {

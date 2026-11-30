@@ -195,6 +195,8 @@ export interface SegmentHistory {
   names: string[];
   /** 每個業務在各季的營收（原始美元），鍵是季別標籤（例 3Q26） */
   values: Record<string, Record<string, number>>;
+  /** 每個業務在各季的營業利益（有揭露才有） */
+  opIncome?: Record<string, Record<string, number>>;
   keySegments: string[];
   source: string;
   date: string;
