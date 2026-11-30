@@ -8,7 +8,15 @@ How to use this server:
 3. Every number you record needs a source name and a date. If you cannot find a number, leave it empty and say "尚無資料"; never guess.
 4. Talk to the user in their language (Traditional Chinese if they write Chinese). Plain words, no finance jargon without a one-sentence explanation, one question at a time, and offer a suggested answer so they can simply say yes.
 5. The user makes the judgments (the core question, the numbers from their experience, the answer, the valuation multiples). You do the mechanical work. Give facts, numbers and calculations only: no buy/sell advice, no price targets of your own.
-6. Tool results are written in Traditional Chinese; translate when the user uses another language.`;
+6. Tool results are written in Traditional Chinese; translate when the user uses another language.
+7. If a tool call fails, tell the user the reason in plain words and ask what they want to do next. Do NOT fall back to your own knowledge or web search to write a research framework, valuation method, debate list or numbers: the point of this server is that every number is computed and can be reconciled, and anything you improvise cannot be.`;
+
+/** 工具失敗時附在錯誤後面的指示：實測過 ChatGPT 在代號查不到時會自己寫一整份研究架構 */
+export const FAILURE_GUIDE = `給助理：
+- 把上面的原因用白話告訴使用者，然後停下來問他下一步。
+- 這一輪不要改用你自己的知識或上網搜尋，另外寫研究架構、估值方法、爭點清單或數字；那些內容沒有經過程式計算，之後也沒辦法和財報對帳。
+- 代號找不到：請他確認公司名稱或代號；錯誤訊息裡有候選代號就唸給他選，他選了再呼叫一次 research_start。
+- 連線問題：請他稍後再試一次。`;
 
 export const STYLE_RULES = `說話規則（每一步都適用）：
 - 用使用者的語言；白話，不用縮寫與行話，名詞第一次出現時用一句話解釋。

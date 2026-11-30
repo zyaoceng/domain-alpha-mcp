@@ -125,8 +125,8 @@ async function main(): Promise<void> {
     const next = snap.model.forecast[0];
     say(`${snap.fundamentals.profile.name}（${snap.caseFile.ticker}）`);
     if (next) {
-      const src = { user: '你的看法', monthly: '已公布的月營收', consensus: '賣方共識', guidance: '公司財測加慣例', trend: '趨勢推估' }[next.revenueSource];
-      say(`下一季 ${next.label}：營收 ${usdM(next.revenue.value)} 百萬美元（${usdM(next.revenue.low)}–${usdM(next.revenue.high)}），年增 ${pctStr(next.yoy)}，來源：${src}；趨勢推估 ${usdM(next.trendRevenue.value)}`);
+      const src = { user: '你的看法', monthly: '已公布的月營收', consensus: '賣方共識', guidance: '公司財測加慣例', trend: snap.model.limitedHistory ? '沿用上一季（歷史不足）' : '趨勢推估' }[next.revenueSource];
+      say(`下一季 ${next.label}：營收 ${usdM(next.revenue.value)} 百萬美元（${usdM(next.revenue.low)}–${usdM(next.revenue.high)}），年增 ${pctStr(next.yoy)}，來源：${src}${snap.model.limitedHistory ? '' : `；趨勢推估 ${usdM(next.trendRevenue.value)}`}`);
       say(
         next.adjEps
           ? `  可比 EPS ${next.adjEps.value.toFixed(2)}；共識 ${next.consensusEps ? next.consensusEps.value.toFixed(2) : '尚無資料'}${next.anchorEps?.typicalBeatPct != null ? `（慣例超出 ${next.anchorEps.typicalBeatPct.toFixed(1)}%）` : ''}；趨勢推估 ${next.trendAdjEps !== null ? next.trendAdjEps.toFixed(2) : '尚無資料'}`

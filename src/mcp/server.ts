@@ -28,9 +28,9 @@ import {
   type Ctx,
   type Snapshot,
 } from '../core/workflow.js';
-import { DEEP_STEPS, PREVIEW_STEPS, REVIEW_STEPS, SERVER_INSTRUCTIONS, STYLE_RULES } from './guide.js';
+import { DEEP_STEPS, FAILURE_GUIDE, PREVIEW_STEPS, REVIEW_STEPS, SERVER_INSTRUCTIONS, STYLE_RULES } from './guide.js';
 
-export const SERVER_VERSION = '0.1.0';
+export const SERVER_VERSION = '0.1.1';
 
 interface ToolResult {
   [key: string]: unknown;
@@ -44,7 +44,7 @@ async function safe(fn: () => Promise<string>): Promise<ToolResult> {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     return {
-      content: [{ type: 'text', text: `沒有成功：${msg}\n\n給助理：把原因用白話告訴使用者。如果是代號找不到，請他確認公司名稱或美股代號；如果是連線問題，稍後再試一次。` }],
+      content: [{ type: 'text', text: `沒有成功：${msg}\n\n${FAILURE_GUIDE}` }],
       isError: true,
     };
   }
@@ -55,24 +55,32 @@ const table = (headers: string[], rows: string[][]): string =>
   [`| ${headers.join(' | ')} |`, `| ${headers.map(() => '---').join(' | ')} |`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n');
 
 const SOURCE_NAME: Record<string, string> = { user: '你的看法', monthly: '已公布的月營收', consensus: '賣方共識', guidance: '公司財測', trend: '趨勢推估', implied: '市場隱含' };
+/** 歷史不足時「趨勢」其實是沿用最近一季，名稱照實寫 */
+const sourceName = (source: string, s: Snapshot): string => (s.model.limitedHistory && source === 'trend' ? '沿用上一季（歷史不足）' : SOURCE_NAME[source]);
 const signedPct = (v: number | null): string => (v === null || !Number.isFinite(v) ? '—' : `${v >= 0 ? '+' : ''}${v.toFixed(1)}%`);
 function readingGuide(s: Snapshot): string {
   const next = s.model.forecast[0];
-  const tail = '「趨勢推估」只看歷史走勢，是獨立的對照。使用者每放進一個看法，最後一欄就顯示他偏離起點多少，那就是他的預期差。';
+  const tail = s.model.limitedHistory
+    ? '這家公司的季度歷史不足（多半是剛上市），「趨勢推估」那一欄只是沿用最近一季，不是推估，所以表裡只列下一季；請先補上公司財測或賣方共識。使用者每放進一個看法，最後一欄就顯示他偏離起點多少，那就是他的預期差。'
+    : '「趨勢推估」只看歷史走勢，是獨立的對照。使用者每放進一個看法，最後一欄就顯示他偏離起點多少，那就是他的預期差。';
   if (next?.anchorEps && next.marginSource === 'implied') {
     return `讀法：還沒放進使用者的看法時，每股盈餘等於「分析師共識，加上這家公司過去慣常超出預期的幅度」，這是回測下來最貼近實際財報的機械式預測；營收的來源寫在表裡。${tail}`;
   }
-  return `讀法：這家公司目前沒有可用的分析師共識，所以起點是：營收用「${SOURCE_NAME[next?.revenueSource ?? 'trend']}」，營業利益率用趨勢推估；這樣算出的每股盈餘誤差比有共識時大。查到共識後用 record_evidence 記下來，起點會自動改成市場預期。${tail}`;
+  return `讀法：這家公司目前沒有可用的分析師共識，所以起點是：營收用「${sourceName(next?.revenueSource ?? 'trend', s)}」，營業利益率用${s.model.limitedHistory ? '最近一季的數字' : '趨勢推估'}；這樣算出的每股盈餘誤差比有共識時大。查到共識後用 record_evidence 記下來，起點會自動改成市場預期。${tail}`;
 }
 
 function baselineTable(s: Snapshot): string {
-  const rows = s.model.forecast.map((q) => [
+  // 歷史不足時只列下一季：更遠的季度營收是沿用值，配上逐季上升的共識會算出沒有意義的利益率
+  const shown = s.model.limitedHistory ? s.model.forecast.slice(0, 1) : s.model.forecast;
+  const rows = shown.map((q) => [
     q.label,
     `${usdM(q.revenue.value)}（${usdM(q.revenue.low)}–${usdM(q.revenue.high)}）`,
-    SOURCE_NAME[q.revenueSource],
+    sourceName(q.revenueSource, s),
     usdM(q.trendRevenue.value),
     pctStr(q.yoy),
-    q.marginSource === 'trend' ? `${pctStr(q.opMargin.value)}（趨勢）` : `${pctStr(q.opMargin.value)}（${SOURCE_NAME[q.marginSource]}；趨勢 ${pctStr(q.trendMargin)}）`,
+    q.marginSource === 'trend'
+      ? `${pctStr(q.opMargin.value)}（${s.model.limitedHistory ? '沿用最近一季' : '趨勢'}）`
+      : `${pctStr(q.opMargin.value)}（${SOURCE_NAME[q.marginSource]}；${s.model.limitedHistory ? '最近一季' : '趨勢'} ${pctStr(q.trendMargin)}）`,
     q.adjEps ? `${n2(q.adjEps.value)}（${n2(q.adjEps.low)}–${n2(q.adjEps.high)}）` : `GAAP ${n2(q.eps.value)}`,
     q.consensusEps ? n2(q.consensusEps.value) : '尚無資料',
     q.anchorEps ? n2(q.anchorEps.value) : '尚無資料',

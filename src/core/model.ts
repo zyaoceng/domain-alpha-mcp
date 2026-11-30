@@ -110,6 +110,8 @@ export interface ModelResult {
   };
   /** 從「記錄過的財測」和「之後的實際值」自動算出的超出幅度（%） */
   guidanceBeatsPct: number[];
+  /** 季度歷史不足以做趨勢推估（剛上市）：營收起點是沿用上一季，利益率以市場隱含為準 */
+  limitedHistory: boolean;
   notes: string[];
 }
 
@@ -125,6 +127,10 @@ const pct = (x: number, d = 1): string => `${(x * 100).toFixed(d)}%`;
 
 /** 回測用的開關：設 DOMAIN_ALPHA_NO_LEVERAGE=1 可以關掉營業槓桿法做對照 */
 const LEVERAGE_ENABLED = process.env.DOMAIN_ALPHA_NO_LEVERAGE !== '1';
+
+/** 少於這個季數就做不了趨勢推估（年增率至少要去年同季再加一季）；仍然可以研究，只是營收起點改成沿用上一季 */
+export const MIN_QUARTERS_FOR_TREND = 5;
+const MIN_BEAT_SAMPLE = 4;
 
 function findOverride(overrides: AssumptionOverride[], key: string, period: string): AssumptionOverride | undefined {
   return (
@@ -293,20 +299,45 @@ export function deriveGuidanceBeats(history: QuarterRow[], evidence: Evidence[])
   return [...explicit, ...derived];
 }
 
+/**
+ * 歷史不足時不外推：每一季都沿用最近一季。
+ * 區間用已知幾季之間最大的季變動幅度（至少 15%），照實反映「其實不知道」。
+ */
+export function carryForwardPath(h: number[], steps: number): Prediction[] {
+  const last = h[h.length - 1];
+  const moves: number[] = [];
+  for (let i = 1; i < h.length; i++) if (h[i] > 0 && h[i - 1] > 0) moves.push(Math.abs(Math.log(h[i] / h[i - 1])));
+  const spread = Math.min(Math.max(0.15, ...moves), 1);
+  return Array.from({ length: steps }, () => ({
+    value: last,
+    low: last * Math.exp(-spread),
+    high: last * Math.exp(spread),
+    basis: '歷史不足，沿用上一季',
+    methods: [],
+    historicalMdape: null,
+    sampleSize: 0,
+    biasApplied: 0,
+  }));
+}
+
 export function buildModel(input: ModelInput): ModelResult {
   const { fundamentals: f, consensus, evidence, segments, overrides } = input;
   const notes: string[] = [...f.warnings];
   const hist = f.quarters.filter((q) => q.revenue !== null && q.revenue > 0);
   const last = hist.at(-1);
-  if (!last || hist.length < 5) {
-    throw new Error(`${f.profile.ticker} 的季度營收歷史不到 5 季，無法建立模型。`);
+  if (!last) {
+    throw new Error(`${f.profile.ticker} 沒有可用的季度營收，無法建立模型。`);
+  }
+  const limited = hist.length < MIN_QUARTERS_FOR_TREND;
+  if (limited) {
+    notes.push(`季度營收歷史只有 ${hist.length} 季，趨勢推估做不了：營收與利益率先沿用最近一季，區間是預設值，不是回測出來的。`);
   }
   const steps = Math.max(4, 4 - last.fq + 4);
   const labels = hist.map((q) => q.label);
   const revenueHist = hist.map((q) => q.revenue ?? 0);
 
   // ── 趨勢推估：整體與各業務 ──
-  const totalPath = adaptivePath(revenueHist, steps);
+  const totalPath = limited ? carryForwardPath(revenueHist, steps) : adaptivePath(revenueHist, steps);
   const segPaths: Record<string, Prediction[]> = {};
   const segNames = segments?.names ?? [];
   for (const name of segNames) {
@@ -326,7 +357,11 @@ export function buildModel(input: ModelInput): ModelResult {
     const rev = hist[i].revenue;
     if (oi !== null && rev) marginHist.push(oi / rev);
   }
-  const mf = forecastMargins(marginHist, steps);
+  // 歷史不足時平均沒有意義（剛上市的公司利益率常常一季一個樣）：沿用最近一季，區間用預設的 10 個百分點
+  const mf: MarginForecast =
+    limited && marginHist.length
+      ? { values: new Array<number>(steps).fill(marginHist[marginHist.length - 1]), halfWidth: 0.1, basis: '歷史不足，沿用最近一季的營業利益率', maePts: null }
+      : forecastMargins(marginHist, steps);
 
   // 營業槓桿法：只有在這家公司的回測誤差比上面的方法小時才採用
   const levRows: LeverageRow[] = [];
@@ -371,7 +406,8 @@ export function buildModel(input: ModelInput): ModelResult {
   const beatRatios = (consensus?.surprises ?? [])
     .filter((s) => s.consensus !== null && Math.abs(s.consensus) >= 0.05)
     .map((s) => s.actual / (s.consensus ?? 1) - 1);
-  const typicalBeat = beatRatios.length >= 2 ? median(beatRatios) : null;
+  // 少於一整年的樣本不拿來調整共識：兩三季的中位數很容易被單一季的大幅超出帶偏
+  const typicalBeat = beatRatios.length >= MIN_BEAT_SAMPLE ? median(beatRatios) : null;
   const beatResiduals = typicalBeat !== null ? beatRatios.map((b) => b - typicalBeat) : [];
 
   const guidanceBeatsPct = deriveGuidanceBeats(hist, evidence);
@@ -443,7 +479,7 @@ export function buildModel(input: ModelInput): ModelResult {
     } else {
       anchorRev = trendRevenue;
       anchorSource = 'trend';
-      anchorBasis = `趨勢推估：${trend.basis}`;
+      anchorBasis = limited ? `沿用上一季（季度歷史只有 ${hist.length} 季，做不了趨勢推估）` : `趨勢推估：${trend.basis}`;
     }
 
     // ── 我的營收 ──
@@ -541,7 +577,7 @@ export function buildModel(input: ModelInput): ModelResult {
       const oi = blOv ? targetNi + blOv.value : blRatio !== null && 1 - blRatio > 0.1 && targetNi > 0 ? targetNi / (1 - blRatio) : targetNi + blMean;
       const implied = oi / anchorRev.value;
       // 下一季嚴格一點（差 15 個百分點以上多半是一次性項目）；更遠的季度趨勢營收本身就不準，放寬到 30
-      if (Number.isFinite(implied) && Math.abs(implied - trendMargin) <= (k === 0 ? 0.15 : 0.3) && implied > -0.5 && implied < 0.95) {
+      if (Number.isFinite(implied) && Math.abs(implied - trendMargin) <= (limited ? Infinity : k === 0 ? 0.15 : 0.3) && implied > -0.5 && implied < 0.95) {
         baseMargin = implied;
         marginSource = 'implied';
       } else if (k === 0) {
@@ -790,6 +826,7 @@ export function buildModel(input: ModelInput): ModelResult {
       beatSample: beatRatios.length,
     },
     guidanceBeatsPct,
+    limitedHistory: limited,
     notes,
   };
 }

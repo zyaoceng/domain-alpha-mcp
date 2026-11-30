@@ -43,6 +43,7 @@ export const DEFAULT_USER_AGENT = 'domain-alpha-mcp/0.1 (open-source research to
 const MIN_GAP_MS: Record<string, number> = {
   'data.sec.gov': 220,
   'www.sec.gov': 220,
+  'efts.sec.gov': 220,
   'api.nasdaq.com': 400,
   'query1.finance.yahoo.com': 400,
   'www.alphavantage.co': 1300,

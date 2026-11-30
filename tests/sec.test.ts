@@ -1,5 +1,9 @@
+import { mkdtemp } from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { adjustForSplits, buildQuarters, collectFlows, fiscalPosition, normalizeTicker, shiftQuarter, shiftYm, toQuarterly, type Flow } from '../src/core/sec.js';
+import { Http, type FetchLike } from '../src/core/http.js';
+import { adjustForSplits, buildQuarters, collectFlows, fiscalPosition, normalizeTicker, resolveCik, shiftQuarter, shiftYm, toQuarterly, type Flow } from '../src/core/sec.js';
 import { fakeQuarters } from './helpers.js';
 
 const flow = (start: string, end: string, val: number, filed = end): Flow => ({
@@ -48,6 +52,14 @@ describe('單季推算', () => {
     expect(q.map((x) => x.val)).toEqual([100, 110, 120, 150]);
     expect(q[3].derived).toBe(true);
     expect(q[0].derived).toBe(false);
+  });
+
+  it('應該用「上半年 − 第二季」往回推出第一季（剛上市的公司只申報這兩個數字）', () => {
+    const q = toQuarterly([flow('2026-04-01', '2026-06-30', 7814), flow('2026-01-01', '2026-06-30', 12508), flow('2026-07-01', '2026-09-30', 14575), flow('2026-01-01', '2026-09-30', 27083)]);
+    expect(q.map((x) => x.end)).toEqual(['2026-03-31', '2026-06-30', '2026-09-30']);
+    expect(q.map((x) => x.val)).toEqual([4694, 7814, 14575]);
+    expect(q[0].derived).toBe(true);
+    expect(q[1].derived).toBe(false);
   });
 
   it('應該在只有累計數字時用相鄰累計相減得到單季', () => {
@@ -130,5 +142,40 @@ describe('從 SEC 事實建立季度表', () => {
     const r = buildQuarters({ facts: { 'us-gaap': {} } }, 12);
     expect(r.quarters).toHaveLength(0);
     expect(r.warnings.join('')).toContain('找不到季度營收');
+  });
+});
+
+describe('代號查詢', () => {
+  /** 假的連線層：網址包含 key 就回對應內容；數字代表 HTTP 狀態碼 */
+  const httpWith = async (routes: Record<string, unknown>): Promise<Http> => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'domain-alpha-cik-'));
+    const fake: FetchLike = async (url) => {
+      const hit = Object.entries(routes).find(([k]) => String(url).includes(k));
+      if (!hit || typeof hit[1] === 'number') return { ok: false, status: typeof hit?.[1] === 'number' ? hit[1] : 404, text: async () => '' };
+      return { ok: true, status: 200, text: async () => JSON.stringify(hit[1]) };
+    };
+    return new Http(dir, fake);
+  };
+  const entity = (cik: string, name: string, tickers?: string): unknown => ({ _id: cik, _source: { entity: `${name}${tickers ? ` (${tickers})` : ''}`, ...(tickers ? { tickers } : {}) } });
+
+  it('應該用 SEC 的公司搜尋找到對照表沒有收錄的新上市代號', async () => {
+    const http = await httpWith({
+      'efts.sec.gov': { hits: { hits: [entity('1181412', 'SPACE EXPLORATION TECHNOLOGIES CORP', 'ZZNEW'), entity('2082524', 'Some Fund (Investment in ZzNew) L.P.')] } },
+      'sec-cik-mapper': {},
+    });
+    expect(await resolveCik(http, 'zznew')).toBe('0001181412');
+  });
+
+  it('應該只接受代號完全相同的搜尋結果，其餘當成候選列在錯誤訊息裡', async () => {
+    const http = await httpWith({
+      'efts.sec.gov': { hits: { hits: [entity('1706431', 'Similar Holdings Inc', 'ZZNEA'), entity('2082524', 'Fund named ZZNEW L.P.')] } },
+      'sec-cik-mapper': {},
+    });
+    await expect(resolveCik(http, 'ZZNEW')).rejects.toThrow(/找不到代號 ZZNEW.*ZZNEA（Similar Holdings Inc）/);
+  });
+
+  it('應該在公司搜尋連不上時退回對照表', async () => {
+    const http = await httpWith({ 'efts.sec.gov': 503, 'sec-cik-mapper': { ZZOLD: '320193' } });
+    expect(await resolveCik(http, 'ZZOLD')).toBe('0000320193');
   });
 });
